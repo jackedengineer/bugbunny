@@ -63,9 +63,9 @@ contracts (shared)
 
 ### Checkpoint B: real change sets and safe reads
 
-- [ ] `review()` reports a correct change set for this repository's own history
-- [ ] Every hostile path and ref in the test list is refused
-- [ ] Diff and read latency measured and recorded
+- [x] `review()` reports a correct change set for this repository's own history
+- [x] Every hostile path and ref in the test list is refused
+- [x] Diff and read latency measured and recorded
 
 ### Phase 3: Noise gate
 

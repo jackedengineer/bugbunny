@@ -238,10 +238,10 @@ Paths are under `packages/pipeline/src/` unless they start with `packages/` or a
 
 ## Checkpoint B: real change sets and safe reads
 
-- [ ] All tests pass
-- [ ] `review()` reports a correct change set for two commits of this repository
-- [ ] Diff time for a 150-file change and median read time are measured and written into ADR-0005
-- [ ] Backup archive sent, or commits pushed
+- [x] All tests pass
+- [x] `review()` reports a correct change set for two commits of this repository
+- [x] Diff time for a 150-file change and median read time are measured and written into ADR-0005
+- [x] Backup archive sent, or commits pushed
 
 ---
 
