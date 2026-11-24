@@ -128,7 +128,7 @@ Paths are under `packages/pipeline/src/` unless they start with `packages/` or a
 
 - [x] All tests pass
 - [x] `review()` returns a valid empty result and a valid trace for a fixture repository
-- [ ] **Owner reviews the contracts in `packages/shared`** before Phase 2
+- [x] **Owner reviews the contracts in `packages/shared`** before Phase 2 (approved 2026-11-24)
 - [x] Backup archive sent, or commits pushed if a repository exists
 
 ---

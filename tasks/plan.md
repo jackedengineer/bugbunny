@@ -51,7 +51,7 @@ contracts (shared)
 ### Checkpoint A: skeleton runs end to end (owner review)
 
 - [x] `review()` on a fixture repository returns a valid, empty `RunResult` and a valid trace
-- [ ] Owner reviews the contracts in `packages/shared`, since three later modules build on them
+- [x] Owner reviews the contracts in `packages/shared`, since three later modules build on them (approved 2026-11-24)
 
 ### Phase 2: What changed and what can be read
 
