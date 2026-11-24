@@ -28,14 +28,14 @@ Paths are under `packages/pipeline/src/` unless they start with `packages/` or a
 
 **Acceptance criteria:**
 
-- [ ] `tsconfig.base.json` enables `allowImportingTsExtensions` and `erasableSyntaxOnly`, with Node types available
-- [ ] `@types/node` and `@vitest/coverage-v8` are added as dev dependencies; a root `vitest.config.ts` defines coverage
-- [ ] `path.matchesGlob` and `util.parseArgs` work on the pinned Node version without a warning that blocks use
+- [x] `tsconfig.base.json` enables `allowImportingTsExtensions` and `erasableSyntaxOnly`, with Node types available
+- [x] `@types/node` and `@vitest/coverage-v8` are added as dev dependencies; a root `vitest.config.ts` defines coverage
+- [x] `path.matchesGlob` and `util.parseArgs` work on the pinned Node version without a warning that blocks use
 
 **Verification:**
 
-- [ ] Manual check: `node packages/shared/src/index.ts` exits 0
-- [ ] Manual check: `pnpm vitest run --coverage packages/shared` prints a coverage table
+- [x] Manual check: `node packages/shared/src/index.ts` exits 0
+- [x] Manual check: `pnpm vitest run --coverage packages/shared` prints a coverage table
 
 **Dependencies:** None
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Finding } from "./finding";
+import { Finding } from "./finding.ts";
 
 const base = {
   id: "f_1",

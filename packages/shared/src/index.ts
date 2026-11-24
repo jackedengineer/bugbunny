@@ -1,1 +1,1 @@
-export * from "./finding";
+export * from "./finding.ts";

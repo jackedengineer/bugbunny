@@ -42,7 +42,7 @@ contracts (shared)
 
 ### Phase 1: Foundation and walking skeleton
 
-- [ ] Task 1: Tooling for direct TypeScript execution and coverage
+- [x] Task 1: Tooling for direct TypeScript execution and coverage
 - [ ] Task 2: Shared contracts
 - [ ] Task 3: Fixture-repository builder
 - [ ] Task 4: Safe git invocation and ref resolution
