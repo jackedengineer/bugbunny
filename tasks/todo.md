@@ -69,13 +69,13 @@ Paths are under `packages/pipeline/src/` unless they start with `packages/` or a
 
 **Acceptance criteria:**
 
-- [ ] The helper creates a repository with the described commits and returns their SHAs
-- [ ] Output is deterministic: fixed author, dates and default branch, with user and system git configuration ignored
-- [ ] It supports the cases later tasks need: renames, deletions, binary files, symlinks, file modes
+- [x] The helper creates a repository with the described commits and returns their SHAs
+- [x] Output is deterministic: fixed author, dates and default branch, with user and system git configuration ignored
+- [x] It supports the cases later tasks need: renames, deletions, binary files, symlinks, file modes
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm vitest run packages/pipeline/src/testing`
+- [x] Tests pass: `pnpm vitest run packages/pipeline/src/testing`
 
 **Dependencies:** Task 1
 
