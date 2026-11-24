@@ -45,7 +45,7 @@ contracts (shared)
 - [x] Task 1: Tooling for direct TypeScript execution and coverage
 - [x] Task 2: Shared contracts
 - [x] Task 3: Fixture-repository builder
-- [ ] Task 4: Safe git invocation and ref resolution
+- [x] Task 4: Safe git invocation and ref resolution
 - [ ] Task 5: Walking skeleton: `review()` and the trace writer
 
 ### Checkpoint A: skeleton runs end to end (owner review)

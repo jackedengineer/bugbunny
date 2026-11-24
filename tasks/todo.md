@@ -89,14 +89,14 @@ Paths are under `packages/pipeline/src/` unless they start with `packages/` or a
 
 **Acceptance criteria:**
 
-- [ ] Git is called only with `execFile`, fixed arguments, a timeout, an output cap, and an environment that ignores system and user configuration
-- [ ] A ref that does not resolve to a commit, or begins with a dash, is rejected before any other git command runs (SC 5)
-- [ ] In a fixture repository configured with an external diff driver and a textconv filter that write a marker file, no marker file appears (SC 11)
+- [x] Git is called only with `execFile`, fixed arguments, a timeout, an output cap, and an environment that ignores system and user configuration
+- [x] A ref that does not resolve to a commit, or begins with a dash, is rejected before any other git command runs (SC 5)
+- [x] In a fixture repository configured with an external diff driver and a textconv filter that write a marker file, no marker file appears (SC 11)
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm vitest run packages/pipeline/src/git`
-- [ ] Manual check: search the package for other process-spawning calls; there are none
+- [x] Tests pass: `pnpm vitest run packages/pipeline/src/git`
+- [x] Manual check: search the package for other process-spawning calls; there are none
 
 **Dependencies:** Task 3
 
