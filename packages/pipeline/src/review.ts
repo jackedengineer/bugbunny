@@ -8,6 +8,7 @@ import {
   type RunStatus,
   type TraceEvent,
 } from "@review-qa/shared";
+import { computeChangeSet } from "./diff/compute.ts";
 import { mergeBase, resolveCommit } from "./git/refs.ts";
 import type { Stages } from "./stages.ts";
 import { createTraceWriter } from "./trace/writer.ts";
@@ -56,6 +57,8 @@ export function createReview(deps: ReviewDeps): Review {
       mergeBase: null,
     };
 
+    let filesReviewed = 0;
+
     function finish(status: RunStatus, partialReasons: string[]): RunResult {
       trace.emit({ type: "run.finished", data: { status, findings: 0, heldBack: 0 } });
       // A run that did not complete must never read as a clean bill of health.
@@ -75,7 +78,7 @@ export function createReview(deps: ReviewDeps): Review {
           ...refs,
           depth: null,
           stages: [],
-          files: { reviewed: 0, excluded: [], notReviewed: [] },
+          files: { reviewed: filesReviewed, excluded: [], notReviewed: [] },
           usage: [],
           partialReasons,
         },
@@ -103,6 +106,14 @@ export function createReview(deps: ReviewDeps): Review {
     trace.emit({
       type: "refs.resolved",
       data: { baseSha: base.sha, headSha: head.sha, mergeBase: fork.sha },
+    });
+
+    const diff = await computeChangeSet(input.repoPath, fork.sha, head.sha);
+    if (!diff.ok) return finish("failed", [diff.message]);
+    filesReviewed = diff.changeSet.files.length;
+    trace.emit({
+      type: "diff.computed",
+      data: { files: filesReviewed, reviewable: filesReviewed, excluded: 0, notReviewed: 0 },
     });
 
     return finish("complete", []);

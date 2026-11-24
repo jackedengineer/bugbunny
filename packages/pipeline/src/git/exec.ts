@@ -100,6 +100,9 @@ function environment(repoPath: string): NodeJS.ProcessEnv {
     GIT_TERMINAL_PROMPT: "0",
     GIT_OPTIONAL_LOCKS: "0",
     GIT_NO_LAZY_FETCH: "1",
+    // A path is a path. Without this, a file named "a*.txt" or ":(top)x" is
+    // read as a pattern and matches files it should not.
+    GIT_LITERAL_PATHSPECS: "1",
     // The given path must itself be the repository. Without this, git walks up
     // and may read a different repository than the one that was asked for.
     GIT_CEILING_DIRECTORIES: dirname(repoPath),

@@ -55,7 +55,7 @@ contracts (shared)
 
 ### Phase 2: What changed and what can be read
 
-- [ ] Task 6: Diff intake: the change set
+- [x] Task 6: Diff intake: the change set
 - [ ] Task 7: Exclusions and risk tags
 - [ ] Task 8: Size limit and risk ordering
 - [ ] Task 9: Runtime: path validation and file reads

@@ -141,13 +141,13 @@ Paths are under `packages/pipeline/src/` unless they start with `packages/` or a
 
 **Acceptance criteria:**
 
-- [ ] Added, modified, deleted and renamed files are reported with correct status and old path (SC 1)
-- [ ] Hunks carry correct head-side line numbers and the text of added lines, including files with no trailing newline
-- [ ] Paths with spaces, quotes and non-ASCII characters, mode-only changes and binary files are handled without a parse error
+- [x] Added, modified, deleted and renamed files are reported with correct status and old path (SC 1)
+- [x] Hunks carry correct head-side line numbers and the text of added lines, including files with no trailing newline
+- [x] Paths with spaces, quotes and non-ASCII characters, mode-only changes and binary files are handled without a parse error
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm vitest run packages/pipeline/src/diff`
+- [x] Tests pass: `pnpm vitest run packages/pipeline/src/diff`
 
 **Dependencies:** Task 5
 
