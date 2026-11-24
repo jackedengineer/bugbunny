@@ -96,6 +96,22 @@ describe("RunResult", () => {
     expect(RunResult.safeParse(result).success).toBe(false);
   });
 
+  it("accepts a failed run whose refs were never resolved", () => {
+    const failed = {
+      ...emptyResult,
+      status: "failed",
+      verdictMarkdown: "Review incomplete",
+      report: {
+        ...report,
+        status: "failed",
+        base: { ref: "no-such-branch", sha: null },
+        mergeBase: null,
+        partialReasons: ["no commit found for no-such-branch"],
+      },
+    };
+    expect(RunResult.safeParse(failed).success).toBe(true);
+  });
+
   it("rejects a commit id that is not a full hash", () => {
     const result = { ...emptyResult, report: { ...report, mergeBase: "abc123" } };
     expect(RunResult.safeParse(result).success).toBe(false);

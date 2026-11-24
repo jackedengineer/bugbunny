@@ -69,7 +69,8 @@ export type RunStatus = z.infer<typeof RunStatus>;
 const CommitSha = z.string().regex(/^[0-9a-f]{40}([0-9a-f]{24})?$/, {
   message: "must be a full commit hash",
 });
-const ResolvedRef = z.object({ ref: z.string().min(1), sha: CommitSha });
+// The id is null when the run failed before the ref could be resolved.
+const ResolvedRef = z.object({ ref: z.string().min(1), sha: CommitSha.nullable() });
 const Timestamp = z.iso.datetime();
 
 export const StageReport = z.object({
@@ -87,7 +88,7 @@ export const RunReport = z.object({
   finishedAt: Timestamp,
   base: ResolvedRef,
   head: ResolvedRef,
-  mergeBase: CommitSha,
+  mergeBase: CommitSha.nullable(),
   /** Null until triage has run. */
   depth: z.enum(["skip", "standard", "deep"]).nullable(),
   stages: z.array(StageReport),

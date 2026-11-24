@@ -3,7 +3,7 @@
 A code reviewer and a QA agent that share one verdict per pull request, built for solo developers and teams under ten.
 The reviewer proposes what might be broken; the QA agent runs the app and proves it; only verified findings reach the developer.
 
-**Status:** the capability map is approved. The `review-pipeline` spec is approved; its plan and task list in `tasks/` are awaiting review. Only the shared contracts package has code.
+**Status:** building `review-pipeline`. Phase 1 of 6 is done (tasks 1 to 5): `review()` runs end to end and returns an empty, valid result. Waiting on the owner's review of the shared contracts at checkpoint A.
 
 ## How this project is run
 

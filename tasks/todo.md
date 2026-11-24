@@ -110,13 +110,13 @@ Paths are under `packages/pipeline/src/` unless they start with `packages/` or a
 
 **Acceptance criteria:**
 
-- [ ] `review(input)` on a fixture repository returns a `RunResult` that validates against its schema, with status `complete` and no findings
-- [ ] The trace writer emits JSON lines with a run id, sequence number and timestamp; run start and finish events validate (SC 32, 33 in part)
-- [ ] Clock and id generator are injected through an internal factory; the public signature matches the spec
+- [x] `review(input)` on a fixture repository returns a `RunResult` that validates against its schema, with status `complete` and no findings
+- [x] The trace writer emits JSON lines with a run id, sequence number and timestamp; run start and finish events validate (SC 32, 33 in part)
+- [x] Clock and id generator are injected through an internal factory; the public signature matches the spec
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm vitest run packages/pipeline/src/review.test.ts packages/pipeline/src/trace`
+- [x] Tests pass: `pnpm vitest run packages/pipeline/src/review.test.ts packages/pipeline/src/trace`
 
 **Dependencies:** Tasks 2, 4
 
@@ -126,10 +126,10 @@ Paths are under `packages/pipeline/src/` unless they start with `packages/` or a
 
 ## Checkpoint A: skeleton runs end to end (owner review)
 
-- [ ] All tests pass
-- [ ] `review()` returns a valid empty result and a valid trace for a fixture repository
+- [x] All tests pass
+- [x] `review()` returns a valid empty result and a valid trace for a fixture repository
 - [ ] **Owner reviews the contracts in `packages/shared`** before Phase 2
-- [ ] Backup archive sent, or commits pushed if a repository exists
+- [x] Backup archive sent, or commits pushed if a repository exists
 
 ---
 

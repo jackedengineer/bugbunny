@@ -46,11 +46,11 @@ contracts (shared)
 - [x] Task 2: Shared contracts
 - [x] Task 3: Fixture-repository builder
 - [x] Task 4: Safe git invocation and ref resolution
-- [ ] Task 5: Walking skeleton: `review()` and the trace writer
+- [x] Task 5: Walking skeleton: `review()` and the trace writer
 
 ### Checkpoint A: skeleton runs end to end (owner review)
 
-- [ ] `review()` on a fixture repository returns a valid, empty `RunResult` and a valid trace
+- [x] `review()` on a fixture repository returns a valid, empty `RunResult` and a valid trace
 - [ ] Owner reviews the contracts in `packages/shared`, since three later modules build on them
 
 ### Phase 2: What changed and what can be read
