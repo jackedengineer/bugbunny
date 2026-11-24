@@ -49,13 +49,13 @@ Paths are under `packages/pipeline/src/` unless they start with `packages/` or a
 
 **Acceptance criteria:**
 
-- [ ] `Candidate` and `Finding` schemas exist; `Finding` gains a `category` and the `deterministic-check` verification value; the existing blocker rule still holds
-- [ ] `ReviewInput`, `RunResult`, `RunReport`, `UsageRecord`, `GateConfig` and `GateStep` schemas exist, with gate defaults of 0.7 and 5
-- [ ] A trace event envelope and the pipeline's own event types exist as one discriminated union
+- [x] `Candidate` and `Finding` schemas exist; `Finding` gains a `category` and the `deterministic-check` verification value; the existing blocker rule still holds
+- [x] `ReviewInput`, `RunResult`, `RunReport`, `UsageRecord`, `GateConfig` and `GateStep` schemas exist, with gate defaults of 0.7 and 5
+- [x] A trace event envelope and the pipeline's own event types exist as one discriminated union
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm vitest run packages/shared`
+- [x] Tests pass: `pnpm vitest run packages/shared`
 
 **Dependencies:** Task 1
 
