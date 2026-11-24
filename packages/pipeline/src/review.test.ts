@@ -97,6 +97,26 @@ describe("review", () => {
     });
   });
 
+  it("marks the run partial and names the files left out when the change is over the limit", async () => {
+    const repo = await fixture([
+      { files: { "seed.txt": "seed\n" } },
+      { files: { "a.ts": "a\n", "b.ts": "b\n", "src/auth/login.ts": "login\n" } },
+    ]);
+
+    const result = await deterministicReview()({
+      repoPath: repo.path,
+      base: "HEAD~1",
+      head: "HEAD",
+      limits: { maxFiles: 1 },
+    });
+
+    expect(result.status).toBe("partial");
+    expect(result.report.files).toMatchObject({ reviewed: 1, notReviewed: ["a.ts", "b.ts"] });
+    expect(result.verdictMarkdown).not.toContain("All clear");
+    expect(result.verdictMarkdown).toContain("a.ts");
+    expect(result.verdictMarkdown).toContain("b.ts");
+  });
+
   it("takes its run id and timestamps from the injected dependencies", async () => {
     const repo = await fixture(twoCommits);
 

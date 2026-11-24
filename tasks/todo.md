@@ -181,13 +181,13 @@ Paths are under `packages/pipeline/src/` unless they start with `packages/` or a
 
 **Acceptance criteria:**
 
-- [ ] Over 150 files or 4,000 changed lines, files are kept in risk order up to the limit (SC 4)
-- [ ] Files left out are listed in the change set and the run is marked `partial`
-- [ ] Both limits are configurable through `ReviewInput`
+- [x] Over 150 files or 4,000 changed lines, files are kept in risk order up to the limit (SC 4)
+- [x] Files left out are listed in the change set and the run is marked `partial`
+- [x] Both limits are configurable through `ReviewInput`
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm vitest run packages/pipeline/src/diff`
+- [x] Tests pass: `pnpm vitest run packages/pipeline/src/diff`
 
 **Dependencies:** Task 7
 

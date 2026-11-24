@@ -36,6 +36,8 @@ export interface ChangedFile {
   exclusion?: string;
   /** Empty for an excluded file. */
   riskTags: RiskTag[];
+  /** True when the change was over the size limit and this file was left out. */
+  notReviewed?: boolean;
   /** Empty for binary files, deletions, pure renames and mode-only changes. */
   hunks: Hunk[];
   /** Set when the hunks could not be loaded, so their absence is never silent. */

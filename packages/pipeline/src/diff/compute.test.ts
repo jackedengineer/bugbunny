@@ -264,6 +264,26 @@ describe("computeChangeSet", () => {
     });
   });
 
+  it("marks files over the size limit as not reviewed and loads no hunks for them", async () => {
+    const repo = await createFixtureRepo([
+      seed,
+      { files: { "a.ts": "a\n", "src/auth/login.ts": "login\n" } },
+    ]);
+    repos.push(repo);
+    const [base = "", head = ""] = repo.shas;
+
+    const result = await computeChangeSet(repo.path, base, head, {
+      maxFiles: 1,
+      maxChangedLines: 4000,
+    });
+    if (!result.ok) throw new Error(result.message);
+    const byPath = Object.fromEntries(result.changeSet.files.map((file) => [file.path, file]));
+
+    expect(byPath["a.ts"]).toMatchObject({ notReviewed: true, hunks: [] });
+    expect(byPath["src/auth/login.ts"]?.notReviewed).toBeUndefined();
+    expect(byPath["src/auth/login.ts"]?.hunks).toHaveLength(1);
+  });
+
   it("returns no files when the two commits are the same", async () => {
     const repo = await createFixtureRepo([seed]);
     repos.push(repo);

@@ -1,6 +1,8 @@
+import { Limits } from "@review-qa/shared";
 import { git } from "../git/exec.ts";
 import type { ChangedFile, ChangeSet, FileKind, FileStatus } from "./change-set.ts";
 import { exclusionByPath, GENERATED_MARKER, GENERATED_MARKER_MAX_LINE } from "./exclusions.ts";
+import { overLimit } from "./limit.ts";
 import { parseHunks } from "./parse-hunks.ts";
 import { riskTagsFor } from "./risk.ts";
 
@@ -155,6 +157,7 @@ export async function computeChangeSet(
   repoPath: string,
   fromSha: string,
   headSha: string,
+  limits: Limits = Limits.parse({}),
 ): Promise<ChangeSetResult> {
   const range = ["-M", "-z", fromSha, headSha];
   const [raw, numstat] = await Promise.all([
@@ -199,8 +202,18 @@ export async function computeChangeSet(
 
   for (const file of files) {
     if (generated.has(file.path)) file.exclusion = "generated file";
+    if (!file.exclusion) file.riskTags = riskTagsFor(file.path);
+  }
+
+  // Decided before any hunk is loaded, so a file that is left out costs nothing.
+  const leftOut = new Set(overLimit(files, limits));
+
+  for (const file of files) {
     if (file.exclusion) continue;
-    file.riskTags = riskTagsFor(file.path);
+    if (leftOut.has(file.path)) {
+      file.notReviewed = true;
+      continue;
+    }
     const hasTextChanges = file.addedLines + file.removedLines > 0;
     if (hasTextChanges && file.status !== "deleted") {
       await loadHunks(repoPath, fromSha, headSha, file);

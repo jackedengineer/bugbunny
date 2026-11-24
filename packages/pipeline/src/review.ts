@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import {
   GATE_STEPS,
   type GateStep,
+  Limits,
   ReviewInput,
   type RunReport,
   RunResult,
@@ -59,6 +60,7 @@ export function createReview(deps: ReviewDeps): Review {
 
     let filesReviewed = 0;
     let filesExcluded: RunReport["files"]["excluded"] = [];
+    let filesNotReviewed: string[] = [];
 
     function finish(status: RunStatus, partialReasons: string[]): RunResult {
       trace.emit({ type: "run.finished", data: { status, findings: 0, heldBack: 0 } });
@@ -79,7 +81,11 @@ export function createReview(deps: ReviewDeps): Review {
           ...refs,
           depth: null,
           stages: [],
-          files: { reviewed: filesReviewed, excluded: filesExcluded, notReviewed: [] },
+          files: {
+            reviewed: filesReviewed,
+            excluded: filesExcluded,
+            notReviewed: filesNotReviewed,
+          },
           usage: [],
           partialReasons,
         },
@@ -109,23 +115,34 @@ export function createReview(deps: ReviewDeps): Review {
       data: { baseSha: base.sha, headSha: head.sha, mergeBase: fork.sha },
     });
 
-    const diff = await computeChangeSet(input.repoPath, fork.sha, head.sha);
+    const diff = await computeChangeSet(
+      input.repoPath,
+      fork.sha,
+      head.sha,
+      Limits.parse(input.limits ?? {}),
+    );
     if (!diff.ok) return finish("failed", [diff.message]);
     const { files } = diff.changeSet;
     filesExcluded = files.flatMap((file) =>
       file.exclusion ? [{ path: file.path, reason: file.exclusion }] : [],
     );
-    filesReviewed = files.length - filesExcluded.length;
+    filesNotReviewed = files.filter((file) => file.notReviewed).map((file) => file.path);
+    filesReviewed = files.length - filesExcluded.length - filesNotReviewed.length;
     trace.emit({
       type: "diff.computed",
       data: {
         files: files.length,
         reviewable: filesReviewed,
         excluded: filesExcluded.length,
-        notReviewed: 0,
+        notReviewed: filesNotReviewed.length,
       },
     });
 
+    if (filesNotReviewed.length > 0) {
+      return finish("partial", [
+        `the change is over the size limit; not reviewed: ${filesNotReviewed.join(", ")}`,
+      ]);
+    }
     return finish("complete", []);
   };
 }
