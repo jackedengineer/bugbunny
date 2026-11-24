@@ -141,13 +141,13 @@ Paths are under `packages/pipeline/src/` unless they start with `packages/` or a
 
 **Acceptance criteria:**
 
-- [ ] Added, modified, deleted and renamed files are reported with correct status and old path (SC 1)
-- [ ] Hunks carry correct head-side line numbers and the text of added lines, including files with no trailing newline
-- [ ] Paths with spaces, quotes and non-ASCII characters, mode-only changes and binary files are handled without a parse error
+- [x] Added, modified, deleted and renamed files are reported with correct status and old path (SC 1)
+- [x] Hunks carry correct head-side line numbers and the text of added lines, including files with no trailing newline
+- [x] Paths with spaces, quotes and non-ASCII characters, mode-only changes and binary files are handled without a parse error
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm vitest run packages/pipeline/src/diff`
+- [x] Tests pass: `pnpm vitest run packages/pipeline/src/diff`
 
 **Dependencies:** Task 5
 
@@ -161,13 +161,13 @@ Paths are under `packages/pipeline/src/` unless they start with `packages/` or a
 
 **Acceptance criteria:**
 
-- [ ] Lockfiles, vendored and build directories, minified, binary and generated files are excluded, each with a reason (SC 2)
-- [ ] Reviewable files carry risk tags for authentication, authorisation, payments, migrations, configuration and API routes (SC 3)
-- [ ] Rules are a data table, so adding one needs no code change elsewhere
+- [x] Lockfiles, vendored and build directories, minified, binary and generated files are excluded, each with a reason (SC 2)
+- [x] Reviewable files carry risk tags for authentication, authorisation, payments, migrations, configuration and API routes (SC 3)
+- [x] Rules are a data table, so adding one needs no code change elsewhere
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm vitest run packages/pipeline/src/diff`
+- [x] Tests pass: `pnpm vitest run packages/pipeline/src/diff`
 
 **Dependencies:** Task 6
 
@@ -181,13 +181,13 @@ Paths are under `packages/pipeline/src/` unless they start with `packages/` or a
 
 **Acceptance criteria:**
 
-- [ ] Over 150 files or 4,000 changed lines, files are kept in risk order up to the limit (SC 4)
-- [ ] Files left out are listed in the change set and the run is marked `partial`
-- [ ] Both limits are configurable through `ReviewInput`
+- [x] Over 150 files or 4,000 changed lines, files are kept in risk order up to the limit (SC 4)
+- [x] Files left out are listed in the change set and the run is marked `partial`
+- [x] Both limits are configurable through `ReviewInput`
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm vitest run packages/pipeline/src/diff`
+- [x] Tests pass: `pnpm vitest run packages/pipeline/src/diff`
 
 **Dependencies:** Task 7
 
@@ -201,13 +201,13 @@ Paths are under `packages/pipeline/src/` unless they start with `packages/` or a
 
 **Acceptance criteria:**
 
-- [ ] Content is returned exactly as committed, for the head or the base, with optional line ranges, regardless of working tree state (SC 6)
-- [ ] Absolute paths, `..`, NUL bytes and leading dashes are refused; a symlink returns its link text flagged; a submodule is reported unreadable (SC 7, 8)
-- [ ] Files over 256 KB are truncated and flagged; a test fails if `Runtime` gains a fifth method (SC 9 in part, SC 10)
+- [x] Content is returned exactly as committed, for the head or the base, with optional line ranges, regardless of working tree state (SC 6)
+- [x] Absolute paths, `..`, NUL bytes and leading dashes are refused; a symlink returns its link text flagged; a submodule is reported unreadable (SC 7, 8)
+- [x] Files over 256 KB are cut at a line boundary and flagged; binary files are flagged and return no content (SC 9 in part)
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm vitest run packages/pipeline/src/runtime`
+- [x] Tests pass: `pnpm vitest run packages/pipeline/src/runtime`
 
 **Dependencies:** Task 4
 
@@ -221,13 +221,14 @@ Paths are under `packages/pipeline/src/` unless they start with `packages/` or a
 
 **Acceptance criteria:**
 
-- [ ] `listDir` returns entries with their type; `glob` matches tracked paths; `grep` returns path, line and text
-- [ ] Results over their limits are cut and flagged (SC 9)
-- [ ] A search pattern cannot be read as a git option, and a slow pattern is stopped by the timeout
+- [x] `listDir` returns entries with their type; `glob` matches tracked paths; `grep` returns path, line and text
+- [x] Results over their limits are cut and flagged (SC 9)
+- [x] A search pattern cannot be read as a git option, and a slow pattern is stopped by the timeout
+- [x] The runtime exposes exactly four methods, and a test fails if a fifth is added (SC 10; moved here from Task 9, since the object is only complete now)
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm vitest run packages/pipeline/src/runtime`
+- [x] Tests pass: `pnpm vitest run packages/pipeline/src/runtime`
 
 **Dependencies:** Task 9
 
@@ -237,10 +238,10 @@ Paths are under `packages/pipeline/src/` unless they start with `packages/` or a
 
 ## Checkpoint B: real change sets and safe reads
 
-- [ ] All tests pass
-- [ ] `review()` reports a correct change set for two commits of this repository
-- [ ] Diff time for a 150-file change and median read time are measured and written into ADR-0005
-- [ ] Backup archive sent, or commits pushed
+- [x] All tests pass
+- [x] `review()` reports a correct change set for two commits of this repository
+- [x] Diff time for a 150-file change and median read time are measured and written into ADR-0005
+- [x] Backup archive sent, or commits pushed
 
 ---
 

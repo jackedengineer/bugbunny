@@ -55,17 +55,17 @@ contracts (shared)
 
 ### Phase 2: What changed and what can be read
 
-- [ ] Task 6: Diff intake: the change set
-- [ ] Task 7: Exclusions and risk tags
-- [ ] Task 8: Size limit and risk ordering
-- [ ] Task 9: Runtime: path validation and file reads
-- [ ] Task 10: Runtime: list, glob and grep
+- [x] Task 6: Diff intake: the change set
+- [x] Task 7: Exclusions and risk tags
+- [x] Task 8: Size limit and risk ordering
+- [x] Task 9: Runtime: path validation and file reads
+- [x] Task 10: Runtime: list, glob and grep
 
 ### Checkpoint B: real change sets and safe reads
 
-- [ ] `review()` reports a correct change set for this repository's own history
-- [ ] Every hostile path and ref in the test list is refused
-- [ ] Diff and read latency measured and recorded
+- [x] `review()` reports a correct change set for this repository's own history
+- [x] Every hostile path and ref in the test list is refused
+- [x] Diff and read latency measured and recorded
 
 ### Phase 3: Noise gate
 

@@ -50,5 +50,18 @@ Repeatability and containment matter more here than read speed. Option B removes
 
 ## Action Items
 
-1. [ ] Tasks 9 and 10 in `tasks/todo.md`.
-2. [ ] Measure read latency at checkpoint B.
+1. [x] Tasks 9 and 10 in `tasks/todo.md`.
+2. [x] Measure read latency at checkpoint B.
+
+## Measurements (checkpoint B, 2026-11-24)
+
+Taken in the development container, on a fixture repository with 150 changed files of 20 lines each.
+
+| Operation                                     | Time                                         |
+| --------------------------------------------- | -------------------------------------------- |
+| Read one file                                 | 6.7 ms median, 7.5 ms at the 95th percentile |
+| Search the whole tree                         | 20 ms                                        |
+| First glob (lists tracked paths, then cached) | 6 ms                                         |
+| Compute the 150-file change set               | 566 ms median of five runs                   |
+
+A read is two git processes: one to look the path up, one to read the blob. At about 7 ms each, an agent making 100 reads spends under a second on them, which is small next to model latency. Batching is not needed yet. The change set, at one diff per file, is well inside the 5-second target in the spec, so the single-patch fallback in the plan is not needed either.

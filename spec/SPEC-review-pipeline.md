@@ -34,17 +34,17 @@ Given a repository and two refs, `review-pipeline` works out what changed, runs 
 
 ## Tech Stack
 
-| Piece        | Choice                                                                                                 |
-| ------------ | ------------------------------------------------------------------------------------------------------ |
-| Language     | TypeScript 7.0, strict, erasable syntax only (no enums, no parameter properties)                       |
-| Runtime      | Node 22.18 or later, running `.ts` files directly                                                      |
-| Packages     | pnpm 10 workspace                                                                                      |
-| Validation   | zod 4, at module boundaries only                                                                       |
-| Tests        | Vitest 5                                                                                               |
-| Lint, format | Biome 2.6                                                                                              |
-| Git          | The `git` binary, called with `execFile` and fixed arguments                                           |
-| New dev deps | `@types/node`, `@vitest/coverage-v8`                                                                   |
-| Runtime deps | zod only. Argument parsing and glob matching use Node built-ins (`util.parseArgs`, `path.matchesGlob`) |
+| Piece        | Choice                                                                                                                                                                                                          |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Language     | TypeScript 7.0, strict, erasable syntax only (no enums, no parameter properties)                                                                                                                                |
+| Runtime      | Node 22.18 or later, running `.ts` files directly                                                                                                                                                               |
+| Packages     | pnpm 10 workspace                                                                                                                                                                                               |
+| Validation   | zod 4, at module boundaries only                                                                                                                                                                                |
+| Tests        | Vitest 5                                                                                                                                                                                                        |
+| Lint, format | Biome 2.6                                                                                                                                                                                                       |
+| Git          | The `git` binary, called with `execFile` and fixed arguments                                                                                                                                                    |
+| New dev deps | `@types/node`, `@vitest/coverage-v8`                                                                                                                                                                            |
+| Runtime deps | zod only. Argument parsing uses Node's `util.parseArgs`. Glob matching is a small matcher in `runtime/glob.ts`: Node's `path.matchesGlob` skips dot-directories such as `.github`, which a code search must see |
 
 ## Commands
 

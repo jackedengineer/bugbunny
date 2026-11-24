@@ -52,6 +52,71 @@ describe("review", () => {
     expect(report.mergeBase).toBe(fork);
   });
 
+  it("counts the files changed between the merge base and the head", async () => {
+    const repo = await fixture([
+      { files: { "base.txt": "base\n" } },
+      { branch: "feature", files: { "feature.txt": "f\n", "other.txt": "o\n" } },
+      { branch: "main", files: { "main-only.txt": "m\n" } },
+    ]);
+    const events: TraceEvent[] = [];
+
+    const { report } = await deterministicReview(events)({
+      repoPath: repo.path,
+      base: "main",
+      head: "feature",
+    });
+
+    // Two files changed on the feature branch. The file added to main after
+    // the fork is not part of this change.
+    expect(report.files.reviewed).toBe(2);
+    expect(events.find((event) => event.type === "diff.computed")?.data).toMatchObject({
+      files: 2,
+    });
+  });
+
+  it("lists excluded files in the report with the reason, and does not count them as reviewed", async () => {
+    const repo = await fixture([
+      { files: { "seed.txt": "seed\n" } },
+      { files: { "src/a.ts": "a\n", "pnpm-lock.yaml": "lockfileVersion: 9\n" } },
+    ]);
+    const events: TraceEvent[] = [];
+
+    const { report } = await deterministicReview(events)({
+      repoPath: repo.path,
+      base: "HEAD~1",
+      head: "HEAD",
+    });
+
+    expect(report.files.excluded).toEqual([{ path: "pnpm-lock.yaml", reason: "lockfile" }]);
+    expect(report.files.reviewed).toBe(1);
+    expect(events.find((event) => event.type === "diff.computed")?.data).toEqual({
+      files: 2,
+      reviewable: 1,
+      excluded: 1,
+      notReviewed: 0,
+    });
+  });
+
+  it("marks the run partial and names the files left out when the change is over the limit", async () => {
+    const repo = await fixture([
+      { files: { "seed.txt": "seed\n" } },
+      { files: { "a.ts": "a\n", "b.ts": "b\n", "src/auth/login.ts": "login\n" } },
+    ]);
+
+    const result = await deterministicReview()({
+      repoPath: repo.path,
+      base: "HEAD~1",
+      head: "HEAD",
+      limits: { maxFiles: 1 },
+    });
+
+    expect(result.status).toBe("partial");
+    expect(result.report.files).toMatchObject({ reviewed: 1, notReviewed: ["a.ts", "b.ts"] });
+    expect(result.verdictMarkdown).not.toContain("All clear");
+    expect(result.verdictMarkdown).toContain("a.ts");
+    expect(result.verdictMarkdown).toContain("b.ts");
+  });
+
   it("takes its run id and timestamps from the injected dependencies", async () => {
     const repo = await fixture(twoCommits);
 
@@ -75,9 +140,10 @@ describe("review", () => {
     expect(events.map((event) => event.type)).toEqual([
       "run.started",
       "refs.resolved",
+      "diff.computed",
       "run.finished",
     ]);
-    expect(events.map((event) => event.seq)).toEqual([0, 1, 2]);
+    expect(events.map((event) => event.seq)).toEqual([0, 1, 2, 3]);
     expect(events.every((event) => TraceEvent.safeParse(event).success)).toBe(true);
   });
 
