@@ -221,14 +221,14 @@ Paths are under `packages/pipeline/src/` unless they start with `packages/` or a
 
 **Acceptance criteria:**
 
-- [ ] `listDir` returns entries with their type; `glob` matches tracked paths; `grep` returns path, line and text
-- [ ] Results over their limits are cut and flagged (SC 9)
-- [ ] A search pattern cannot be read as a git option, and a slow pattern is stopped by the timeout
-- [ ] The runtime exposes exactly four methods, and a test fails if a fifth is added (SC 10; moved here from Task 9, since the object is only complete now)
+- [x] `listDir` returns entries with their type; `glob` matches tracked paths; `grep` returns path, line and text
+- [x] Results over their limits are cut and flagged (SC 9)
+- [x] A search pattern cannot be read as a git option, and a slow pattern is stopped by the timeout
+- [x] The runtime exposes exactly four methods, and a test fails if a fifth is added (SC 10; moved here from Task 9, since the object is only complete now)
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm vitest run packages/pipeline/src/runtime`
+- [x] Tests pass: `pnpm vitest run packages/pipeline/src/runtime`
 
 **Dependencies:** Task 9
 

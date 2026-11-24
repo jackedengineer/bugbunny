@@ -59,7 +59,7 @@ contracts (shared)
 - [x] Task 7: Exclusions and risk tags
 - [x] Task 8: Size limit and risk ordering
 - [x] Task 9: Runtime: path validation and file reads
-- [ ] Task 10: Runtime: list, glob and grep
+- [x] Task 10: Runtime: list, glob and grep
 
 ### Checkpoint B: real change sets and safe reads
 

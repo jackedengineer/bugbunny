@@ -7,6 +7,7 @@ import {
   type FixtureRepo,
 } from "../testing/fixture-repo.ts";
 import { createGitRuntime } from "./git-runtime.ts";
+import type { Runtime } from "./types.ts";
 
 const repos: FixtureRepo[] = [];
 
@@ -167,5 +168,221 @@ describe("GitRuntime.readFile", () => {
     const { runtime } = await runtimeFor([{ files: { "a*.txt": "star\n", "ab.txt": "plain\n" } }]);
 
     expect(await runtime.readFile("a*.txt")).toMatchObject({ ok: true, content: "star\n" });
+  });
+});
+
+const tree = {
+  "README.md": "# readme\nsearch target here\n",
+  "src/a.ts": "export const a = 1;\n// search target in a\n",
+  "src/lib/b.ts": "export const b = 2;\n",
+  "src/ui/Button.tsx": "export function Button() {}\n",
+  ".github/workflows/ci.yml": "name: ci\n",
+  link: { symlink: "README.md" },
+} as const;
+
+describe("GitRuntime.listDir", () => {
+  it("lists the repository root with the type of each entry", async () => {
+    const { runtime } = await runtimeFor([{ files: tree }]);
+
+    expect(await runtime.listDir("")).toEqual({
+      ok: true,
+      path: "",
+      entries: [
+        { name: ".github", type: "directory" },
+        { name: "README.md", type: "file" },
+        { name: "link", type: "symlink" },
+        { name: "src", type: "directory" },
+      ],
+    });
+  });
+
+  it("lists a subdirectory, whatever form its path is given in", async () => {
+    const { runtime } = await runtimeFor([{ files: tree }]);
+
+    const listing = await runtime.listDir("./src/");
+
+    expect(listing).toMatchObject({ ok: true, path: "src" });
+    expect(listing.ok && listing.entries.map((entry) => entry.name)).toEqual(["a.ts", "lib", "ui"]);
+  });
+
+  it("reports a missing path, a file and a bad path each for what it is", async () => {
+    const { runtime } = await runtimeFor([{ files: tree }]);
+
+    expect(await runtime.listDir("nope")).toMatchObject({ ok: false, reason: "not-found" });
+    expect(await runtime.listDir("README.md")).toMatchObject({
+      ok: false,
+      reason: "not-a-directory",
+    });
+    expect(await runtime.listDir("../")).toMatchObject({ ok: false, reason: "invalid-path" });
+  });
+});
+
+describe("GitRuntime.glob", () => {
+  it("finds tracked files by pattern, including those in dot-directories", async () => {
+    const { runtime } = await runtimeFor([{ files: tree }]);
+
+    expect(await runtime.glob("**/*.ts")).toEqual({
+      ok: true,
+      paths: ["src/a.ts", "src/lib/b.ts"],
+      truncated: false,
+    });
+    expect(await runtime.glob("**/*.yml")).toMatchObject({ paths: [".github/workflows/ci.yml"] });
+  });
+
+  it("does not return files that exist on disk but were never committed", async () => {
+    const { repo, runtime } = await runtimeFor([{ files: tree }]);
+    await writeFile(join(repo.path, "untracked.ts"), "x\n");
+
+    expect(await runtime.glob("*.ts")).toMatchObject({ ok: true, paths: [] });
+  });
+
+  it("cuts the result at the limit and says it was cut", async () => {
+    const { runtime } = await runtimeFor([{ files: tree }]);
+
+    const result = await runtime.glob("**", { maxResults: 2 });
+
+    expect(result).toMatchObject({ ok: true, truncated: true });
+    expect(result.ok && result.paths).toHaveLength(2);
+  });
+
+  it("refuses a pattern it cannot compile", async () => {
+    const { runtime } = await runtimeFor([{ files: tree }]);
+
+    expect(await runtime.glob("src/*.{ts")).toMatchObject({ ok: false, reason: "invalid-pattern" });
+  });
+});
+
+describe("GitRuntime.grep", () => {
+  it("returns the path, line number and text of each match", async () => {
+    const { runtime } = await runtimeFor([{ files: tree }]);
+
+    expect(await runtime.grep("search target")).toEqual({
+      ok: true,
+      hits: [
+        { path: "README.md", line: 2, text: "search target here" },
+        { path: "src/a.ts", line: 2, text: "// search target in a" },
+      ],
+      truncated: false,
+    });
+  });
+
+  it("searches only the files a glob selects", async () => {
+    const { runtime } = await runtimeFor([{ files: tree }]);
+
+    const result = await runtime.grep("search target", { glob: "src/**" });
+
+    expect(result.ok && result.hits.map((hit) => hit.path)).toEqual(["src/a.ts"]);
+  });
+
+  it("supports alternation", async () => {
+    const { runtime } = await runtimeFor([{ files: tree }]);
+
+    const result = await runtime.grep("const a|const b");
+
+    expect(result.ok && result.hits.map((hit) => hit.path)).toEqual(["src/a.ts", "src/lib/b.ts"]);
+  });
+
+  it("returns no hits, successfully, when nothing matches", async () => {
+    const { runtime } = await runtimeFor([{ files: tree }]);
+
+    expect(await runtime.grep("nothing-like-this-anywhere")).toEqual({
+      ok: true,
+      hits: [],
+      truncated: false,
+    });
+  });
+
+  it("searches committed content, not the working tree", async () => {
+    const { repo, runtime } = await runtimeFor([{ files: tree }]);
+    await writeFile(join(repo.path, "README.md"), "only on disk: needle-on-disk\n");
+
+    const result = await runtime.grep("needle-on-disk");
+
+    expect(result.ok && result.hits).toEqual([]);
+  });
+
+  it("cuts the hits at the limit and says so", async () => {
+    const lines = Array.from({ length: 20 }, (_, index) => `match ${index}`).join("\n");
+    const { runtime } = await runtimeFor([{ files: { "many.txt": `${lines}\n` } }]);
+
+    const result = await runtime.grep("match", { maxResults: 5 });
+
+    expect(result).toMatchObject({ ok: true, truncated: true });
+    expect(result.ok && result.hits).toHaveLength(5);
+  });
+
+  it("searches for a pattern that looks like an option as plain text", async () => {
+    const { runtime } = await runtimeFor([
+      { files: { "notes.txt": "run with --output=/tmp/leak to save\n" } },
+    ]);
+
+    const result = await runtime.grep("--output=/tmp/leak");
+
+    expect(result.ok && result.hits).toEqual([
+      { path: "notes.txt", line: 1, text: "run with --output=/tmp/leak to save" },
+    ]);
+  });
+
+  it.each([
+    ["an unbalanced group", "("],
+    ["an empty pattern", ""],
+    ["a newline", "a\nb"],
+  ])("refuses %s as an invalid pattern", async (_label, pattern) => {
+    const { runtime } = await runtimeFor([{ files: tree }]);
+
+    expect(await runtime.grep(pattern)).toMatchObject({ ok: false, reason: "invalid-pattern" });
+  });
+
+  it("skips binary files", async () => {
+    const bytes = new Uint8Array([...Buffer.from("needle"), 0, 1, 2, ...Buffer.from("needle")]);
+    const { runtime } = await runtimeFor([{ files: { "blob.bin": bytes, "a.txt": "needle\n" } }]);
+
+    const result = await runtime.grep("needle");
+
+    expect(result.ok && result.hits.map((hit) => hit.path)).toEqual(["a.txt"]);
+  });
+
+  it("cuts a very long matching line and marks the cut", async () => {
+    const { runtime } = await runtimeFor([{ files: { "min.js": `needle${"x".repeat(5000)}\n` } }]);
+
+    const result = await runtime.grep("needle");
+    const text = result.ok ? (result.hits[0]?.text ?? "") : "";
+
+    expect(text.length).toBeLessThan(600);
+    expect(text.endsWith("[cut]")).toBe(true);
+  });
+
+  it("stops a search that runs past its time limit", async () => {
+    const repo = await createFixtureRepo([
+      { files: { "huge.txt": `${"y".repeat(99)}\n`.repeat(300_000) } },
+    ]);
+    repos.push(repo);
+    const sha = repo.shas[0] ?? "";
+    const runtime = createGitRuntime({
+      repoPath: repo.path,
+      baseSha: sha,
+      headSha: sha,
+      searchTimeoutMs: 5,
+    });
+
+    expect(await runtime.grep("needle-that-is-not-there")).toMatchObject({
+      ok: false,
+      reason: "git-failed",
+    });
+  });
+});
+
+describe("GitRuntime", () => {
+  it("exposes exactly four methods, all of which read", async () => {
+    const { runtime } = await runtimeFor([{ files: tree }]);
+    // If a method is added to the Runtime interface, this stops compiling.
+    const methods: Record<keyof Runtime, true> = {
+      readFile: true,
+      listDir: true,
+      glob: true,
+      grep: true,
+    };
+
+    expect(Object.keys(runtime).sort()).toEqual(Object.keys(methods).sort());
   });
 });
