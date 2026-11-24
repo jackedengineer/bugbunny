@@ -58,7 +58,7 @@ contracts (shared)
 - [x] Task 6: Diff intake: the change set
 - [x] Task 7: Exclusions and risk tags
 - [x] Task 8: Size limit and risk ordering
-- [ ] Task 9: Runtime: path validation and file reads
+- [x] Task 9: Runtime: path validation and file reads
 - [ ] Task 10: Runtime: list, glob and grep
 
 ### Checkpoint B: real change sets and safe reads
