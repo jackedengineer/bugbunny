@@ -161,13 +161,13 @@ Paths are under `packages/pipeline/src/` unless they start with `packages/` or a
 
 **Acceptance criteria:**
 
-- [ ] Lockfiles, vendored and build directories, minified, binary and generated files are excluded, each with a reason (SC 2)
-- [ ] Reviewable files carry risk tags for authentication, authorisation, payments, migrations, configuration and API routes (SC 3)
-- [ ] Rules are a data table, so adding one needs no code change elsewhere
+- [x] Lockfiles, vendored and build directories, minified, binary and generated files are excluded, each with a reason (SC 2)
+- [x] Reviewable files carry risk tags for authentication, authorisation, payments, migrations, configuration and API routes (SC 3)
+- [x] Rules are a data table, so adding one needs no code change elsewhere
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm vitest run packages/pipeline/src/diff`
+- [x] Tests pass: `pnpm vitest run packages/pipeline/src/diff`
 
 **Dependencies:** Task 6
 

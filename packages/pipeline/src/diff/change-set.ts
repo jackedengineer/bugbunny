@@ -1,5 +1,7 @@
 /** What changed between two commits, in the form every later stage reads. */
 
+import type { RiskTag } from "./risk.ts";
+
 export type FileStatus = "added" | "modified" | "deleted" | "renamed";
 
 /** What the path is on the head side (or was, for a deletion). */
@@ -30,6 +32,10 @@ export interface ChangedFile {
   modeChanged: boolean;
   addedLines: number;
   removedLines: number;
+  /** Why the file is not reviewed. Absent for a file that is. */
+  exclusion?: string;
+  /** Empty for an excluded file. */
+  riskTags: RiskTag[];
   /** Empty for binary files, deletions, pure renames and mode-only changes. */
   hunks: Hunk[];
   /** Set when the hunks could not be loaded, so their absence is never silent. */

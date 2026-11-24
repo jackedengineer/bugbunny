@@ -1,6 +1,8 @@
 import { git } from "../git/exec.ts";
 import type { ChangedFile, ChangeSet, FileKind, FileStatus } from "./change-set.ts";
+import { exclusionByPath, GENERATED_MARKER, GENERATED_MARKER_MAX_LINE } from "./exclusions.ts";
 import { parseHunks } from "./parse-hunks.ts";
+import { riskTagsFor } from "./risk.ts";
 
 export type ChangeSetResult = { ok: true; changeSet: ChangeSet } | { ok: false; message: string };
 
@@ -23,6 +25,9 @@ const STATUS_BY_LETTER: Record<string, FileStatus> = {
   D: "deleted",
   R: "renamed",
 };
+
+// Keeps one search command well under the operating system's argument limit.
+const PATHS_PER_SEARCH = 500;
 
 function kindOf(mode: string): FileKind {
   if (mode === "120000") return "symlink";
@@ -79,11 +84,72 @@ function parseNumstat(output: string): Map<string, LineCounts> {
 }
 
 /**
+ * Finds which of the given files carry a generated-file marker in their first
+ * few lines, with one search per batch of paths.
+ *
+ * If the search fails, nothing is treated as generated: the files are reviewed.
+ */
+async function findGenerated(
+  repoPath: string,
+  headSha: string,
+  paths: string[],
+): Promise<Set<string>> {
+  const generated = new Set<string>();
+  const prefix = `${headSha}:`;
+  for (let start = 0; start < paths.length; start += PATHS_PER_SEARCH) {
+    const batch = paths.slice(start, start + PATHS_PER_SEARCH);
+    const result = await git(repoPath, [
+      "grep",
+      "-n",
+      "-z",
+      "-I",
+      "-i",
+      "-E",
+      "-e",
+      GENERATED_MARKER,
+      headSha,
+      "--",
+      ...batch,
+    ]);
+    if (!result.ok) continue;
+    // Each match is "<commit>:<path>\0<line>\0<text>".
+    for (const record of result.stdout.toString("utf8").split("\n")) {
+      if (!record.startsWith(prefix)) continue;
+      const [path = "", line = ""] = record.slice(prefix.length).split("\0");
+      if (Number(line) <= GENERATED_MARKER_MAX_LINE) generated.add(path);
+    }
+  }
+  return generated;
+}
+
+async function loadHunks(
+  repoPath: string,
+  fromSha: string,
+  headSha: string,
+  file: ChangedFile,
+): Promise<void> {
+  // Both paths are given for a rename so git still pairs them up.
+  const paths = file.oldPath === undefined ? [file.path] : [file.oldPath, file.path];
+  const patch = await git(repoPath, [
+    "diff",
+    "--unified=0",
+    "--no-color",
+    "-M",
+    fromSha,
+    headSha,
+    "--",
+    ...paths,
+  ]);
+  if (patch.ok) file.hunks = parseHunks(patch.stdout.toString("utf8"));
+  else file.hunksUnavailable = patch.reason;
+}
+
+/**
  * Works out what changed between two commits.
  *
  * The file list comes from NUL-separated output so that no path can confuse
- * the parser; the hunks come from one small diff per file, so a file that will
- * not be reviewed costs nothing.
+ * the parser. Files are then sorted into those worth reviewing and those that
+ * are not, and only the first kind has its hunks loaded.
  */
 export async function computeChangeSet(
   repoPath: string,
@@ -96,13 +162,12 @@ export async function computeChangeSet(
     git(repoPath, ["diff", "--numstat", ...range]),
   ]);
   if (!raw.ok) return { ok: false, message: `could not list changed files: ${raw.stderr}` };
-  if (!numstat.ok)
+  if (!numstat.ok) {
     return { ok: false, message: `could not count changed lines: ${numstat.stderr}` };
+  }
 
   const counts = parseNumstat(numstat.stdout.toString("utf8"));
-  const files: ChangedFile[] = [];
-
-  for (const entry of parseRaw(raw.stdout.toString("utf8"))) {
+  const files: ChangedFile[] = parseRaw(raw.stdout.toString("utf8")).map((entry) => {
     const lines = counts.get(entry.path) ?? { added: 0, removed: 0, binary: false };
     const file: ChangedFile = {
       path: entry.path,
@@ -114,27 +179,32 @@ export async function computeChangeSet(
         entry.status !== "added" && entry.status !== "deleted" && entry.oldMode !== entry.newMode,
       addedLines: lines.added,
       removedLines: lines.removed,
+      riskTags: [],
       hunks: [],
     };
+    const exclusion = exclusionByPath(file);
+    if (exclusion) file.exclusion = exclusion;
+    return file;
+  });
 
-    const hasTextChanges = !file.binary && file.addedLines + file.removedLines > 0;
-    if (hasTextChanges && file.status !== "deleted" && file.kind !== "submodule") {
-      // Both paths are given for a rename so git still pairs them up.
-      const paths = file.oldPath === undefined ? [file.path] : [file.oldPath, file.path];
-      const patch = await git(repoPath, [
-        "diff",
-        "--unified=0",
-        "--no-color",
-        "-M",
-        fromSha,
-        headSha,
-        "--",
-        ...paths,
-      ]);
-      if (patch.ok) file.hunks = parseHunks(patch.stdout.toString("utf8"));
-      else file.hunksUnavailable = patch.reason;
+  // A marker can only be read from a file that still exists on the head side.
+  const readable = files.filter(
+    (file) => !file.exclusion && file.status !== "deleted" && file.kind === "file",
+  );
+  const generated = await findGenerated(
+    repoPath,
+    headSha,
+    readable.map((file) => file.path),
+  );
+
+  for (const file of files) {
+    if (generated.has(file.path)) file.exclusion = "generated file";
+    if (file.exclusion) continue;
+    file.riskTags = riskTagsFor(file.path);
+    const hasTextChanges = file.addedLines + file.removedLines > 0;
+    if (hasTextChanges && file.status !== "deleted") {
+      await loadHunks(repoPath, fromSha, headSha, file);
     }
-    files.push(file);
   }
 
   return { ok: true, changeSet: { fromSha, headSha, files } };

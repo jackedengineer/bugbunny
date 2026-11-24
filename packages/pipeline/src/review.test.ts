@@ -74,6 +74,29 @@ describe("review", () => {
     });
   });
 
+  it("lists excluded files in the report with the reason, and does not count them as reviewed", async () => {
+    const repo = await fixture([
+      { files: { "seed.txt": "seed\n" } },
+      { files: { "src/a.ts": "a\n", "pnpm-lock.yaml": "lockfileVersion: 9\n" } },
+    ]);
+    const events: TraceEvent[] = [];
+
+    const { report } = await deterministicReview(events)({
+      repoPath: repo.path,
+      base: "HEAD~1",
+      head: "HEAD",
+    });
+
+    expect(report.files.excluded).toEqual([{ path: "pnpm-lock.yaml", reason: "lockfile" }]);
+    expect(report.files.reviewed).toBe(1);
+    expect(events.find((event) => event.type === "diff.computed")?.data).toEqual({
+      files: 2,
+      reviewable: 1,
+      excluded: 1,
+      notReviewed: 0,
+    });
+  });
+
   it("takes its run id and timestamps from the injected dependencies", async () => {
     const repo = await fixture(twoCommits);
 

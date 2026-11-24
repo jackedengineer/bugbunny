@@ -58,6 +58,7 @@ export function createReview(deps: ReviewDeps): Review {
     };
 
     let filesReviewed = 0;
+    let filesExcluded: RunReport["files"]["excluded"] = [];
 
     function finish(status: RunStatus, partialReasons: string[]): RunResult {
       trace.emit({ type: "run.finished", data: { status, findings: 0, heldBack: 0 } });
@@ -78,7 +79,7 @@ export function createReview(deps: ReviewDeps): Review {
           ...refs,
           depth: null,
           stages: [],
-          files: { reviewed: filesReviewed, excluded: [], notReviewed: [] },
+          files: { reviewed: filesReviewed, excluded: filesExcluded, notReviewed: [] },
           usage: [],
           partialReasons,
         },
@@ -110,10 +111,19 @@ export function createReview(deps: ReviewDeps): Review {
 
     const diff = await computeChangeSet(input.repoPath, fork.sha, head.sha);
     if (!diff.ok) return finish("failed", [diff.message]);
-    filesReviewed = diff.changeSet.files.length;
+    const { files } = diff.changeSet;
+    filesExcluded = files.flatMap((file) =>
+      file.exclusion ? [{ path: file.path, reason: file.exclusion }] : [],
+    );
+    filesReviewed = files.length - filesExcluded.length;
     trace.emit({
       type: "diff.computed",
-      data: { files: filesReviewed, reviewable: filesReviewed, excluded: 0, notReviewed: 0 },
+      data: {
+        files: files.length,
+        reviewable: filesReviewed,
+        excluded: filesExcluded.length,
+        notReviewed: 0,
+      },
     });
 
     return finish("complete", []);
