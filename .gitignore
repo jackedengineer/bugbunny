@@ -10,3 +10,7 @@ coverage/
 # Eval working data: cloned case repos and per-run artifacts. Reports under docs/ are committed.
 .eval-cache/
 .runs/
+
+# Keys and certificates never belong in the repository.
+*.pem
+*.key

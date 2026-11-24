@@ -1,0 +1,8 @@
+#!/bin/sh
+# Every commit on this project must leave the tree passing. This runs the same
+# three checks as CI, so a broken commit is caught before it exists.
+set -e
+
+pnpm --silent lint
+pnpm --silent typecheck
+pnpm --silent test
