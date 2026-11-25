@@ -340,8 +340,11 @@ Each is a test or a measurable check.
 - **Posting to GitHub, inline comments, incremental review since the last reviewed commit.** Belong to `hosted-reviewer`.
 - **A working-tree or sandbox runtime.** Arrives with `hosted-reviewer`, behind the same interface.
 - **Checks that execute code:** type checking, linters, Semgrep, Gitleaks. They need a sandbox.
-- **A repository configuration file.** V1 takes options from the caller. A config file must be read from the base side and needs its own design.
+- **A repository configuration file.** V1 takes options from the caller. A config file must be read from the base side and needs its own design. Its trust anchor cannot be branch protection, which solo repositories rarely have.
 - **Suppression by similarity to past dismissals.** V1 matches exact fingerprints and categories from a JSON file. Embeddings come with the hosted store.
+- **A "pre-existing" finding class.** Hold back, by default, a finding on a line the change did not add. Parked on 2026-11-25 from the Claude Ship teardown (`docs/research/claude-ship-takeaways.md`); it adds a gate step, which changes a contract, so it waits for the owner's decision.
+- **A machine-readable result line** at the end of the verdict, for scripts and other agents. Parked from the same source.
+- **Dropping cleanup-only findings by default** (style, formatting, anything CI enforces), through a default list of category areas in the gate configuration. Parked from the same source.
 - **Windows.** Path handling is POSIX only.
 - **Other version control systems.**
 
