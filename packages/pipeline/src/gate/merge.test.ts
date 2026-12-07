@@ -158,6 +158,21 @@ describe("mergeCandidates", () => {
     expect(dropped.map((decision) => decision.candidateId)).toEqual(["c_2", "c_3"]);
   });
 
+  it("joins two separate groups when a later candidate overlaps both", () => {
+    const bridged = [
+      item("c_1", { location: { path: "src/a.ts", line: 1, endLine: 5 } }, "a"),
+      item("c_2", { location: { path: "src/a.ts", line: 7, endLine: 10 } }, "c"),
+      // Overlaps c_1 at lines 4 to 5 and c_2 at lines 7 to 8.
+      item("c_3", { location: { path: "src/a.ts", line: 4, endLine: 8 } }, "b"),
+    ];
+
+    const { kept, dropped } = mergeCandidates(bridged);
+
+    expect(kept).toHaveLength(1);
+    expect(dropped.map((decision) => decision.candidateId).sort()).toEqual(["c_2", "c_3"]);
+    expect(dropped.every((decision) => decision.mergedInto === "c_1")).toBe(true);
+  });
+
   it.each([
     ["a different category", { category: "correctness/null-dereference" }, "if (user) {"],
     ["lines that do not overlap", { location: { path: "src/a.ts", line: 90 } }, "elsewhere"],
