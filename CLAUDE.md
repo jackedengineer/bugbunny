@@ -9,7 +9,7 @@ Rules for any agent or person changing this repository. The charter in `docs/cha
 3. **Test first.** Write the failing test, watch it fail, then write the code. Tests use real git through the fixture builder in `packages/pipeline/src/testing`; git is never mocked.
 4. **Anything not in the spec goes to its Deferred list,** not into the code.
 
-Skills this project follows: `spec-driven-development`, `planning-and-task-breakdown`, `incremental-implementation`, `test-driven-development`, `git-workflow-and-versioning`.
+Skills this project follows: `spec-driven-development`, `planning-and-task-breakdown`, `incremental-implementation`, `test-driven-development`, `git-workflow-and-versioning`. They are vendored in `.claude/skills/`, with their sources and licences listed in the README there.
 
 ## Commands
 
