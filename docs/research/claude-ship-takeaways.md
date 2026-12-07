@@ -59,7 +59,7 @@ How to read the evidence: "docs" means Anthropic's documentation describes the m
 
 ## Do not copy
 
-| Claude Ship choice                                                                       | What review-qa does instead                                                |
+| Claude Ship choice                                                                       | What bugbunny does instead                                                 |
 | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
 | A token meter with no typical price; observe mode is billed; caps can be overshot        | Flat price, the customer's own key, a cap checked before each run          |
 | Models chosen by the vendor that wrote the code                                          | The customer's key, and a different model family for the verifier          |
@@ -74,12 +74,12 @@ How to read the evidence: "docs" means Anthropic's documentation describes the m
 ## Still deferred, with what the launch adds
 
 - **Automatic approval stays out.** It is the most contested part of the launch, Anthropic's own internal process does not let an agent fill a human reviewer's slot, and no error rate exists.
-- **Automatic fixing stays deferred.** PR Steward and `/ship` already act on other bots' findings, so review-qa can be the independent finder whose comments any fixer reads. That interoperability is untested.
+- **Automatic fixing stays deferred.** PR Steward and `/ship` already act on other bots' findings, so bugbunny can be the independent finder whose comments any fixer reads. That interoperability is untested.
 
 ## Positioning
 
 - **From "cheaper, quieter reviewer" to "independent check that runs the app".** No part of Claude Ship builds or runs the application.
-- **The runtime gap separates review-qa from Anthropic, not from CodeRabbit Verify or Greptile TREX,** and Anthropic's separate `/verify` skill could close it.
+- **The runtime gap separates bugbunny from Anthropic, not from CodeRabbit Verify or Greptile TREX,** and Anthropic's separate `/verify` skill could close it.
 - **The strongest threat is `/ship` itself:** a solo developer gets it inside a subscription they already pay for.
-- **Who Claude Ship's hosted agents leave out:** Pro and Max individuals, anyone not on GitHub, and organisations on Zero Data Retention. The first group is review-qa's market.
+- **Who Claude Ship's hosted agents leave out:** Pro and Max individuals, anyone not on GitHub, and organisations on Zero Data Retention. The first group is bugbunny's market.
 - **Price claim to make:** "a bill you can predict", not "x times cheaper". No one has published a Claude Ship invoice.

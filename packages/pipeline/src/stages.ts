@@ -1,4 +1,4 @@
-import type { Candidate, UsageRecord, VerifierVerdict } from "@review-qa/shared";
+import type { Candidate, UsageRecord, VerifierVerdict } from "@bugbunny/shared";
 import type { TraceWriter } from "./trace/writer.ts";
 
 /**

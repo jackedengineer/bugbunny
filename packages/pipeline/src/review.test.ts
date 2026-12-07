@@ -1,4 +1,4 @@
-import { RunResult, TraceEvent } from "@review-qa/shared";
+import { RunResult, TraceEvent } from "@bugbunny/shared";
 import { afterEach, describe, expect, it } from "vitest";
 import { createReview, review } from "./review.ts";
 import { createFixtureRepo, type FixtureRepo } from "./testing/fixture-repo.ts";

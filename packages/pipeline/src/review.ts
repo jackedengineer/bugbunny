@@ -8,7 +8,7 @@ import {
   RunResult,
   type RunStatus,
   type TraceEvent,
-} from "@review-qa/shared";
+} from "@bugbunny/shared";
 import { computeChangeSet } from "./diff/compute.ts";
 import { mergeBase, resolveCommit } from "./git/refs.ts";
 import type { Stages } from "./stages.ts";

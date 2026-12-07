@@ -1,4 +1,4 @@
-# Working on review-qa
+# Working on bugbunny
 
 Rules for any agent or person changing this repository. The charter in `docs/charter.md` is the authority; this is the short version.
 

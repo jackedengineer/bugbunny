@@ -1,4 +1,4 @@
-import type { Limits } from "@review-qa/shared";
+import type { Limits } from "@bugbunny/shared";
 import type { ChangedFile } from "./change-set.ts";
 import { HIGH_RISK_TAGS } from "./risk.ts";
 

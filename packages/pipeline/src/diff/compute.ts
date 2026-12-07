@@ -1,4 +1,4 @@
-import { Limits } from "@review-qa/shared";
+import { Limits } from "@bugbunny/shared";
 import { git } from "../git/exec.ts";
 import type { ChangedFile, ChangeSet, FileKind, FileStatus } from "./change-set.ts";
 import { exclusionByPath, GENERATED_MARKER, GENERATED_MARKER_MAX_LINE } from "./exclusions.ts";

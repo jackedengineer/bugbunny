@@ -1,5 +1,5 @@
 {
-  "name": "@review-qa/pipeline",
+  "name": "@bugbunny/pipeline",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -11,7 +11,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@review-qa/shared": "workspace:*",
+    "@bugbunny/shared": "workspace:*",
     "zod": "^4.6.7"
   }
 }

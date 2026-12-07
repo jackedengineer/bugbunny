@@ -36,7 +36,7 @@ const EPOCH = 1_767_225_600;
  * git actually behaves with renames, modes, symlinks and odd paths.
  */
 export async function createFixtureRepo(commits: FixtureCommit[]): Promise<FixtureRepo> {
-  const path = await mkdtemp(join(tmpdir(), "rq-fixture-"));
+  const path = await mkdtemp(join(tmpdir(), "bugbunny-fixture-"));
 
   // Built from scratch rather than inherited, so nothing in the developer's or
   // the CI machine's git configuration can change what the fixture looks like.

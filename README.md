@@ -1,4 +1,4 @@
-# review-qa (working name)
+# bugbunny
 
 A code reviewer and a QA agent that share one verdict per pull request, built for solo developers and teams under ten.
 The reviewer proposes what might be broken; the QA agent runs the app and proves it; only verified findings reach the developer.

@@ -38,7 +38,7 @@ describe("createFixtureRepo", () => {
   });
 
   it("ignores the user's git configuration", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "rq-gitconfig-"));
+    const dir = await mkdtemp(join(tmpdir(), "bugbunny-gitconfig-"));
     const hostileConfig = join(dir, "config");
     // Signing would fail here: there is no key. The builder must not read this file.
     await writeFile(hostileConfig, "[commit]\n\tgpgsign = true\n[user]\n\tname = Someone Else\n");

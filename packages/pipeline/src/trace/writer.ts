@@ -1,4 +1,4 @@
-import { TraceEvent, type TraceEventBody } from "@review-qa/shared";
+import { TraceEvent, type TraceEventBody } from "@bugbunny/shared";
 
 export interface TraceWriter {
   /** Adds the envelope, validates the event and records it. Throws on a malformed event. */

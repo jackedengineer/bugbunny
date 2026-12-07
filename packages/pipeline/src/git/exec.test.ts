@@ -13,7 +13,7 @@ async function fixture(...args: Parameters<typeof createFixtureRepo>): Promise<F
   return repo;
 }
 async function tempDir(): Promise<string> {
-  const dir = await mkdtemp(join(tmpdir(), "rq-exec-"));
+  const dir = await mkdtemp(join(tmpdir(), "bugbunny-exec-"));
   cleanups.push(() => rm(dir, { recursive: true, force: true }));
   return dir;
 }

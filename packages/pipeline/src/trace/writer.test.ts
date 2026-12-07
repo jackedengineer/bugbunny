@@ -1,4 +1,4 @@
-import { TraceEvent } from "@review-qa/shared";
+import { TraceEvent } from "@bugbunny/shared";
 import { describe, expect, it } from "vitest";
 import { createTraceWriter } from "./writer.ts";
 

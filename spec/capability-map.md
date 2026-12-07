@@ -1,4 +1,4 @@
-# Capability Map: review-qa
+# Capability Map: bugbunny
 
 **Status:** approved by the owner on 2026-11-24. Module ids are now fixed.
 

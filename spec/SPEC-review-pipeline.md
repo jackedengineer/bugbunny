@@ -177,7 +177,7 @@ Three points about these contracts:
 
 ```ts
 // gate/threshold.ts
-import type { Finding } from "@review-qa/shared";
+import type { Finding } from "@bugbunny/shared";
 import type { Dropped, GateStepResult } from "./types.ts";
 
 /**
@@ -356,7 +356,7 @@ The open questions in the draft were settled when the owner approved the spec on
 2. **Candidates that no verifier checked are held back by default.** Findings from deterministic checks are exempt.
 3. **V1 ships a built-in secret scan** with a small set of high-precision patterns and no entropy guessing. Wrapping Gitleaks waits for the sandbox.
 4. **Gate defaults start at a confidence floor of 0.7 and a cap of 5.** Both are placeholders until `eval-harness` can tune them.
-5. **`review-qa` stays as the working name** for the package scope and the command until the owner picks a product name.
+5. **The product is named `bugbunny`.** The owner chose the name on 2026-12-07, replacing the working name `review-qa`. It is the package scope and the command name. The module id `review-qa-loop` keeps its name: module ids are fixed by the capability map and describe the review and QA loop, not the product.
 
 ## Open Questions
 
