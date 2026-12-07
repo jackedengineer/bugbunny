@@ -253,13 +253,13 @@ Paths are under `packages/pipeline/src/` unless they start with `packages/` or a
 
 **Acceptance criteria:**
 
-- [ ] A candidate that fails the schema is dropped and counted; the rest continue (SC 14)
-- [ ] A candidate citing a missing file, or a line past the end of the file, is dropped with the reason (SC 21)
-- [ ] The shared step signature and the dropped-item record are defined for the steps that follow
+- [x] A candidate that fails the schema is dropped and counted; the rest continue (SC 14)
+- [x] A candidate citing a missing file, or a line past the end of the file, is dropped with the reason (SC 21)
+- [x] The shared step signature and the dropped-item record are defined for the steps that follow
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm vitest run packages/pipeline/src/gate`
+- [x] Tests pass: `pnpm vitest run packages/pipeline/src/gate`
 
 **Dependencies:** Tasks 2, 9
 

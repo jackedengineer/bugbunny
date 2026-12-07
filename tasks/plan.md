@@ -69,7 +69,7 @@ contracts (shared)
 
 ### Phase 3: Noise gate
 
-- [ ] Task 11: Candidate validation and location check
+- [x] Task 11: Candidate validation and location check
 - [ ] Task 11b: Pre-existing check (added 2026-12-07)
 - [ ] Task 12: Fingerprint and merge
 - [ ] Task 13: Verifier outcome, verification policy and confidence floor
