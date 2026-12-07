@@ -3,11 +3,12 @@ import { Candidate, Finding } from "./finding.ts";
 
 /**
  * Where a candidate can be dropped, in the order the pipeline applies them.
- * `validation` runs on raw stage output; the other six are the noise gate.
+ * `validation` runs on raw stage output; the other seven are the noise gate.
  */
 export const GATE_STEPS = [
   "validation",
   "location",
+  "pre-existing",
   "verification",
   "merge",
   "threshold",
@@ -23,6 +24,11 @@ export const GateConfig = z.object({
   maxFindings: z.number().int().min(1).default(5),
   /** Hold back finder candidates that no verifier confirmed. */
   requireVerification: z.boolean().default(true),
+  /**
+   * Hold back findings on code the change did not touch, unless they name the
+   * changed line that causes them.
+   */
+  holdBackPreExisting: z.boolean().default(true),
   /** Category areas that suppression can never silence. */
   criticalAreas: z.array(z.string().min(1)).default(["secret"]),
   suppressionFile: z.string().min(1).optional(),

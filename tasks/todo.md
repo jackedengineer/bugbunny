@@ -273,13 +273,13 @@ Paths are under `packages/pipeline/src/` unless they start with `packages/` or a
 
 **Acceptance criteria:**
 
-- [ ] A candidate more than three lines from every touched line, with no `causedBy`, is held back with a reason; one within three lines is kept (SC 40)
-- [ ] A candidate with a `causedBy` on a touched line is kept and its finding carries the cause; a `causedBy` on an untouched line does not rescue it (SC 41)
-- [ ] With `holdBackPreExisting` off, the step keeps everything; lines next to a pure removal count as touched
+- [x] A candidate more than three lines from every touched line, with no `causedBy`, is held back with a reason; one within three lines is kept (SC 40)
+- [x] A candidate with a `causedBy` on a touched line is kept and its finding carries the cause; a `causedBy` on an untouched line does not rescue it (SC 41)
+- [x] With `holdBackPreExisting` off, the step keeps everything; lines next to a pure removal count as touched
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm vitest run packages/pipeline/src/gate packages/shared`
+- [x] Tests pass: `pnpm vitest run packages/pipeline/src/gate packages/shared`
 
 **Dependencies:** Tasks 6, 11
 

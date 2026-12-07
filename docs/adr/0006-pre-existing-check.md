@@ -67,6 +67,6 @@ Option C keeps the cross-file findings Option A discards, and replaces Option B'
 
 ## Action Items
 
-1. [ ] Task 11b in `tasks/todo.md`.
+1. [x] Task 11b in `tasks/todo.md`.
 2. [ ] State the `causedBy` obligation in the `review-agents` spec.
 3. [ ] Report recall lost at this step in the first eval report.

@@ -104,6 +104,19 @@ describe("validateCandidates", () => {
     expect(candidates[0]?.location.path).toBe("src/lib/a.ts");
   });
 
+  it("checks and tidies the path of a stated cause as well", () => {
+    const tidy = { ...raw, causedBy: { path: "./src//auth.ts", line: 12 } };
+    const escaping = { ...raw, causedBy: { path: "/etc/passwd", line: 1 } };
+
+    const { candidates, rejected } = validateCandidates(
+      [{ source: "finder:correctness", origin: "finder", candidates: [tidy, escaping] }],
+      counter(),
+    );
+
+    expect(candidates.map((c) => c.causedBy?.path)).toEqual(["src/auth.ts"]);
+    expect(rejected[0]?.reason).toContain("causedBy.path");
+  });
+
   it("does not use up an id on a rejected candidate", () => {
     const { candidates } = validateCandidates(
       [{ source: "finder:correctness", origin: "finder", candidates: [null, raw] }],

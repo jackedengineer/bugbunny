@@ -39,6 +39,10 @@ describe("GateConfig", () => {
     expect(config.requireVerification).toBe(true);
   });
 
+  it("holds back pre-existing findings by default", () => {
+    expect(GateConfig.parse({}).holdBackPreExisting).toBe(true);
+  });
+
   it("never suppresses secrets by default", () => {
     expect(GateConfig.parse({}).criticalAreas).toContain("secret");
   });
@@ -119,10 +123,11 @@ describe("RunResult", () => {
 });
 
 describe("GATE_STEPS", () => {
-  it("lists validation first, then the six gate steps in the spec's order", () => {
+  it("lists validation first, then the seven gate steps in the spec's order", () => {
     expect(GATE_STEPS).toEqual([
       "validation",
       "location",
+      "pre-existing",
       "verification",
       "merge",
       "threshold",

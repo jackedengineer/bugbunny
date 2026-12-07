@@ -48,6 +48,11 @@ describe("Candidate contract", () => {
     expect(parsed.evidence).toEqual([]);
   });
 
+  it("accepts a candidate that names the changed line causing it", () => {
+    const parsed = Candidate.parse({ ...candidate, causedBy: { path: "src/auth.ts", line: 12 } });
+    expect(parsed.causedBy).toEqual({ path: "src/auth.ts", line: 12 });
+  });
+
   it("rejects an origin other than check or finder", () => {
     expect(Candidate.safeParse({ ...candidate, origin: "human" }).success).toBe(false);
   });
@@ -78,6 +83,11 @@ describe("VerifierVerdict contract", () => {
 describe("Finding contract", () => {
   it("accepts a well-formed finding", () => {
     expect(Finding.safeParse(finding).success).toBe(true);
+  });
+
+  it("carries the cause of a finding on untouched code", () => {
+    const parsed = Finding.parse({ ...finding, causedBy: { path: "src/auth.ts", line: 12 } });
+    expect(parsed.causedBy).toEqual({ path: "src/auth.ts", line: 12 });
   });
 
   it("rejects a finding with no source", () => {

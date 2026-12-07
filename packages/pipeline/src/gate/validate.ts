@@ -45,9 +45,19 @@ export function validateCandidates(
         rejected.push({ source: output.source, reason: `location.path: ${path.message}` });
         continue;
       }
+      let causedBy = parsed.data.causedBy;
+      if (causedBy) {
+        const causePath = validatePath(causedBy.path);
+        if (!causePath.ok) {
+          rejected.push({ source: output.source, reason: `causedBy.path: ${causePath.message}` });
+          continue;
+        }
+        causedBy = { ...causedBy, path: causePath.path };
+      }
       candidates.push({
         ...parsed.data,
         location: { ...parsed.data.location, path: path.path },
+        ...(causedBy ? { causedBy } : {}),
         id: nextId(),
         source: output.source,
         origin: output.origin,
