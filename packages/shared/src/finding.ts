@@ -57,6 +57,12 @@ export const Candidate = z.object({
   title: z.string().min(1).max(160),
   explanation: z.string().min(1),
   location: Location,
+  /**
+   * The changed line that causes this problem, for a problem that itself sits
+   * on a line the change did not touch. Without it, such a candidate is held
+   * back as pre-existing.
+   */
+  causedBy: Location.optional(),
   evidence: z.array(Evidence).default([]),
   fixPrompt: z.string().min(1).optional(),
 });
@@ -92,6 +98,8 @@ export const Finding = z
     title: z.string().min(1).max(160),
     explanation: z.string().min(1),
     location: Location,
+    /** The changed line that causes it, when the finding is on untouched code. */
+    causedBy: Location.optional(),
     /** Every check or finder that reported it; more than one after a merge. */
     sources: z.array(z.string().min(1)).min(1),
     verifiedBy: Verification,
