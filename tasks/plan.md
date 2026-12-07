@@ -77,7 +77,7 @@ contracts (shared)
 
 ### Checkpoint C: the gate decides and explains
 
-- [ ] The seven steps run in the fixed order, and every dropped item carries a step and a reason
+- [x] The seven steps run in the fixed order, and every dropped item carries a step and a reason
 
 ### Phase 4: Stages
 

@@ -349,9 +349,9 @@ Paths are under `packages/pipeline/src/` unless they start with `packages/` or a
 
 ## Checkpoint C: the gate decides and explains
 
-- [ ] All tests pass
-- [ ] For a mixed batch of candidates, every dropped item carries its step and a reason, and the counts add up
-- [ ] Backup archive sent, or commits pushed
+- [x] All tests pass
+- [x] For a mixed batch of candidates, every dropped item carries its step and a reason, and the counts add up
+- [x] Backup archive sent, or commits pushed
 
 ---
 
