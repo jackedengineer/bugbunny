@@ -1,6 +1,6 @@
 # Spec: review-pipeline — V1
 
-**Status:** approved by the owner on 2026-11-24 · **Module id:** `review-pipeline` · **Depends on:** nothing
+**Status:** approved by the owner on 2026-11-24, amended with the owner's approval on 2026-12-07 (pre-existing check, result line) · **Module id:** `review-pipeline` · **Depends on:** nothing
 
 ## Assumptions
 
@@ -173,6 +173,8 @@ Three points about these contracts:
 
 `Verification` in the existing `Finding` contract gains one value, `deterministic-check`, for findings produced by a check.
 
+`Candidate` and `Finding` carry an optional `causedBy` location: the changed line that causes a problem which itself sits on a line the change did not touch.
+
 ## Code Style
 
 ```ts
@@ -299,7 +301,7 @@ Each is a test or a measurable check.
 
 **Noise gate**
 
-20. The gate applies its steps in this fixed order, and each dropped item records the step and a reason: location check, verifier outcome, merge, confidence floor, suppression, cap.
+20. The gate applies its steps in this fixed order, and each dropped item records the step and a reason: location check, pre-existing check, verifier outcome, merge, confidence floor, suppression, cap.
 21. A finding whose cited path or line does not exist at the head commit is dropped.
 22. A refuted candidate is never in `findings`.
 23. With the default policy, a finder candidate that no verifier confirmed is held back. Findings from deterministic checks are exempt.
@@ -332,6 +334,13 @@ Each is a test or a measurable check.
 38. Lint, typecheck and all tests pass in CI, with the coverage floor met.
 39. With stub stages, a 150-file change is processed in under 5 seconds on the CI runner. This target is provisional until first measured.
 
+**Added on 2026-12-07**
+
+40. By default, a candidate is held back at the pre-existing step when its cited lines are more than three lines from every line the change touched and it names no changed line as its cause. `heldBack` counts it.
+41. A candidate on an untouched line that names a touched line as its cause (`causedBy`) is kept, and the finding carries that cause. A `causedBy` that is not on a touched line does not rescue it.
+42. The verdict ends with one machine-readable line, an HTML comment named `bugbunny-result`, carrying the run status, the count of findings by severity, the held-back count and the head commit. It parses against a published schema.
+43. The validation, location and pre-existing checks run before the verifier is called, so the verifier is never asked about a candidate that is going to be dropped anyway.
+
 ## Out of Scope (Deferred)
 
 - **Model-driven triage, finders, the verifier, fix prompts.** Belong to `review-agents`.
@@ -342,8 +351,6 @@ Each is a test or a measurable check.
 - **Checks that execute code:** type checking, linters, Semgrep, Gitleaks. They need a sandbox.
 - **A repository configuration file.** V1 takes options from the caller. A config file must be read from the base side and needs its own design. Its trust anchor cannot be branch protection, which solo repositories rarely have.
 - **Suppression by similarity to past dismissals.** V1 matches exact fingerprints and categories from a JSON file. Embeddings come with the hosted store.
-- **A "pre-existing" finding class.** Hold back, by default, a finding on a line the change did not add. Parked on 2026-11-25 from the Claude Ship teardown (`docs/research/claude-ship-takeaways.md`); it adds a gate step, which changes a contract, so it waits for the owner's decision.
-- **A machine-readable result line** at the end of the verdict, for scripts and other agents. Parked from the same source.
 - **Dropping cleanup-only findings by default** (style, formatting, anything CI enforces), through a default list of category areas in the gate configuration. Parked from the same source.
 - **Windows.** Path handling is POSIX only.
 - **Other version control systems.**
@@ -357,6 +364,7 @@ The open questions in the draft were settled when the owner approved the spec on
 3. **V1 ships a built-in secret scan** with a small set of high-precision patterns and no entropy guessing. Wrapping Gitleaks waits for the sandbox.
 4. **Gate defaults start at a confidence floor of 0.7 and a cap of 5.** Both are placeholders until `eval-harness` can tune them.
 5. **The product is named `bugbunny`.** The owner chose the name on 2026-12-07, replacing the working name `review-qa`. It is the package scope and the command name. The module id `review-qa-loop` keeps its name: module ids are fixed by the capability map and describe the review and QA loop, not the product.
+6. **A pre-existing check and a machine-readable result line join V1.** Adopted on 2026-12-07 from the Claude Ship teardown (`docs/research/claude-ship-takeaways.md`). The check holds back findings on code the change did not touch, unless the finding names the changed line that causes it; ADR-0006 records why. It adds a gate step, a `holdBackPreExisting` gate setting that defaults to on, and an optional `causedBy` location on candidates and findings. Labelling pre-existing findings in the verdict when the setting is off is not in V1.
 
 ## Open Questions
 

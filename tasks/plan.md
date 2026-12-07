@@ -70,13 +70,14 @@ contracts (shared)
 ### Phase 3: Noise gate
 
 - [ ] Task 11: Candidate validation and location check
+- [ ] Task 11b: Pre-existing check (added 2026-12-07)
 - [ ] Task 12: Fingerprint and merge
 - [ ] Task 13: Verifier outcome, verification policy and confidence floor
 - [ ] Task 14: Suppression, cap and gate composition
 
 ### Checkpoint C: the gate decides and explains
 
-- [ ] The six steps run in the fixed order, and every dropped item carries a step and a reason
+- [ ] The seven steps run in the fixed order, and every dropped item carries a step and a reason
 
 ### Phase 4: Stages
 
@@ -136,6 +137,9 @@ contracts (shared)
 | 35, 36, 37       | 22    |
 | 38               | 23    |
 | 39               | 24    |
+| 40, 41           | 11b   |
+| 42               | 20    |
+| 43               | 17    |
 
 ## Parallelisation
 

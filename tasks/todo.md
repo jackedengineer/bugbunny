@@ -267,6 +267,26 @@ Paths are under `packages/pipeline/src/` unless they start with `packages/` or a
 
 **Estimated scope:** Medium
 
+## Task 11b: Pre-existing check
+
+**Description:** Hold back findings on code the change did not touch, unless the finding names the changed line that causes it. Added on 2026-12-07 with the owner's approval. Extends the shared contracts: a `pre-existing` gate step, a `holdBackPreExisting` setting and an optional `causedBy` location.
+
+**Acceptance criteria:**
+
+- [ ] A candidate more than three lines from every touched line, with no `causedBy`, is held back with a reason; one within three lines is kept (SC 40)
+- [ ] A candidate with a `causedBy` on a touched line is kept and its finding carries the cause; a `causedBy` on an untouched line does not rescue it (SC 41)
+- [ ] With `holdBackPreExisting` off, the step keeps everything; lines next to a pure removal count as touched
+
+**Verification:**
+
+- [ ] Tests pass: `pnpm vitest run packages/pipeline/src/gate packages/shared`
+
+**Dependencies:** Tasks 6, 11
+
+**Files likely touched:** `packages/shared/src/finding.ts`, `packages/shared/src/run.ts`, `gate/pre-existing.ts`, plus tests
+
+**Estimated scope:** Medium
+
 ## Task 12: Fingerprint and merge
 
 **Description:** Compute a stable fingerprint for each candidate and merge duplicates.
@@ -309,13 +329,13 @@ Paths are under `packages/pipeline/src/` unless they start with `packages/` or a
 
 ## Task 14: Suppression, cap and gate composition
 
-**Description:** Add the last two steps and compose all six into `runGate`, in the fixed order.
+**Description:** Add the last two steps and compose all seven into the gate, in the fixed order. The first three (validation aside: location and pre-existing) form an intake half that runs before the verifier; the rest run after it.
 
 **Acceptance criteria:**
 
 - [ ] A finding matching the JSON suppression store is dropped unless its category is in the critical list (SC 25)
 - [ ] At most `maxFindings` are returned, ordered by severity then confidence; `heldBack` counts the rest by step (SC 26)
-- [ ] `runGate` applies the six steps in the spec's order, and a test fails if the order changes (SC 20)
+- [ ] The gate applies the seven steps in the spec's order, and a test fails if the order changes (SC 20)
 
 **Verification:**
 
@@ -386,6 +406,7 @@ Paths are under `packages/pipeline/src/` unless they start with `packages/` or a
 - [ ] Verifier verdicts reach the gate; a verifier that fails leaves candidates unverified and the run `partial`
 - [ ] `RunResult.snapshots` holds candidates, candidates after the verifier, and findings after the gate
 - [ ] Usage records returned by stages are summed into the run report by tier
+- [ ] Validation, location and pre-existing checks run before the verifier is called, so it never sees a candidate that will be dropped (SC 43)
 
 **Verification:**
 
@@ -458,6 +479,7 @@ Paths are under `packages/pipeline/src/` unless they start with `packages/` or a
 - [ ] The verdict has a summary line, each finding with location, explanation and evidence, and the held-back count (SC 28)
 - [ ] A complete run with no findings renders "All clear"; a partial or failed run renders "Review incomplete" with the reason and never "All clear" (SC 29)
 - [ ] The whole verdict stays under 20,000 characters (SC 31)
+- [ ] The verdict ends with one machine-readable `bugbunny-result` line that parses against its schema (SC 42)
 
 **Verification:**
 
