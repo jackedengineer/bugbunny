@@ -333,13 +333,13 @@ Paths are under `packages/pipeline/src/` unless they start with `packages/` or a
 
 **Acceptance criteria:**
 
-- [ ] A finding matching the JSON suppression store is dropped unless its category is in the critical list (SC 25)
-- [ ] At most `maxFindings` are returned, ordered by severity then confidence; `heldBack` counts the rest by step (SC 26)
-- [ ] The gate applies the seven steps in the spec's order, and a test fails if the order changes (SC 20)
+- [x] A finding matching the JSON suppression store is dropped unless its category is in the critical list (SC 25)
+- [x] At most `maxFindings` are returned, ordered by severity then confidence; `heldBack` counts the rest by step (SC 26)
+- [x] The gate applies the seven steps in the spec's order, and a test fails if the order changes (SC 20)
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm vitest run packages/pipeline/src/gate`
+- [x] Tests pass: `pnpm vitest run packages/pipeline/src/gate`
 
 **Dependencies:** Tasks 12, 13
 
