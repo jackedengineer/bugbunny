@@ -293,13 +293,13 @@ Paths are under `packages/pipeline/src/` unless they start with `packages/` or a
 
 **Acceptance criteria:**
 
-- [ ] The fingerprint is built from category, path and the whitespace-normalised cited text, and does not change when line numbers shift
-- [ ] Candidates with the same fingerprint, or the same category and overlapping lines in one file, merge into one (SC 24)
-- [ ] The merged finding keeps the higher severity and confidence and records every source
+- [x] The fingerprint is built from category, path and the whitespace-normalised cited text, and does not change when line numbers shift
+- [x] Candidates with the same fingerprint, or the same category and overlapping lines in one file, merge into one (SC 24)
+- [x] The merged finding keeps the higher severity and confidence and records every source
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm vitest run packages/pipeline/src/gate`
+- [x] Tests pass: `pnpm vitest run packages/pipeline/src/gate`
 
 **Dependencies:** Task 11
 
