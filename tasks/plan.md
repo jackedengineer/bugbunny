@@ -72,7 +72,7 @@ contracts (shared)
 - [x] Task 11: Candidate validation and location check
 - [x] Task 11b: Pre-existing check (added 2026-12-07)
 - [x] Task 12: Fingerprint and merge
-- [ ] Task 13: Verifier outcome, verification policy and confidence floor
+- [x] Task 13: Verifier outcome, verification policy and confidence floor
 - [ ] Task 14: Suppression, cap and gate composition
 
 ### Checkpoint C: the gate decides and explains

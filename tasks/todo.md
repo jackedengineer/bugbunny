@@ -313,13 +313,13 @@ Paths are under `packages/pipeline/src/` unless they start with `packages/` or a
 
 **Acceptance criteria:**
 
-- [ ] A refuted candidate is always dropped (SC 22)
-- [ ] With the default policy, a finder candidate with no confirming verdict is held back; deterministic-check findings are exempt (SC 23)
-- [ ] Findings below the confidence floor are dropped; deterministic-check findings are exempt
+- [x] A refuted candidate is always dropped (SC 22)
+- [x] With the default policy, a finder candidate with no confirming verdict is held back; deterministic-check findings are exempt (SC 23)
+- [x] Findings below the confidence floor are dropped; deterministic-check findings are exempt
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm vitest run packages/pipeline/src/gate`
+- [x] Tests pass: `pnpm vitest run packages/pipeline/src/gate`
 
 **Dependencies:** Task 11
 
