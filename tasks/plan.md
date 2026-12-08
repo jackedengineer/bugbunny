@@ -43,32 +43,32 @@ types, configuration
 
 ### Phase 1: Foundation and walking skeleton
 
-- [ ] Task 1: Package, dependency and a call that returns
-- [ ] Task 2: Conversation types and configuration
+- [x] Task 1: Package, dependency and a call that returns
+- [x] Task 2: Conversation types and configuration
 
 ### Checkpoint A: a typed call runs end to end
 
-- [ ] A request sent through the client to the scripted provider comes back as a typed result; lint, typecheck and tests pass
+- [x] A request sent through the client to the scripted provider comes back as a typed result; lint, typecheck and tests pass
 
 ### Phase 2: Money
 
-- [ ] Task 3: Price table and the cost of a call
-- [ ] Task 4: The worst-case cost of a request
-- [ ] Task 5: The budget
-- [ ] Task 6: The usage ledger and the shared usage record
+- [x] Task 3: Price table and the cost of a call
+- [x] Task 4: The worst-case cost of a request
+- [x] Task 5: The budget
+- [x] Task 6: The usage ledger and the shared usage record
 
 ### Checkpoint B: the limit holds
 
-- [ ] The property test shows that no sequence of calls spends more than the limit
+- [x] The property test shows that no sequence of calls spends more than the limit
 
 ### Phase 3: The call path
 
-- [ ] Task 7: The six outcomes, call events and the budget in the path
-- [ ] Task 8: Structured output
+- [x] Task 7: The six outcomes, call events and the budget in the path
+- [x] Task 8: Structured output
 
 ### Checkpoint C: everything but the wire
 
-- [ ] With the scripted provider: every outcome, usage records that add up, an over-budget stop, a schema that parses and one that does not
+- [x] With the scripted provider: every outcome, usage records that add up, an over-budget stop, a schema that parses and one that does not
 
 ### Phase 4: The Anthropic provider
 

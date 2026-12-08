@@ -57,16 +57,29 @@ export type ReviewInput = z.infer<typeof ReviewInput>;
  * What one stage spent on model calls. Defined here because the pipeline
  * reports it; stages fill it in and the pipeline only sums.
  */
-export const UsageRecord = z.object({
-  stage: z.string().min(1),
-  tier: z.string().min(1),
-  model: z.string().min(1),
-  calls: z.number().int().min(0),
-  inputTokens: z.number().int().min(0),
-  cachedInputTokens: z.number().int().min(0),
-  outputTokens: z.number().int().min(0),
-  costUsd: z.number().min(0),
-});
+export const UsageRecord = z
+  .object({
+    stage: z.string().min(1),
+    tier: z.string().min(1),
+    model: z.string().min(1),
+    calls: z.number().int().min(0),
+    /** Everything that was sent, however each token was billed. */
+    inputTokens: z.number().int().min(0),
+    /** The part of the input the provider read from its cache. Cheap. */
+    cachedInputTokens: z.number().int().min(0),
+    /**
+     * The part of the input the provider stored in its cache. It costs more
+     * than input that is not cached at all, so a report needs it to explain
+     * the bill. Zero for records written before it was counted.
+     */
+    cacheWriteInputTokens: z.number().int().min(0).default(0),
+    outputTokens: z.number().int().min(0),
+    costUsd: z.number().min(0),
+  })
+  .refine((usage) => usage.cachedInputTokens + usage.cacheWriteInputTokens <= usage.inputTokens, {
+    message: "cached and cache-write tokens are parts of the input and cannot exceed it",
+    path: ["inputTokens"],
+  });
 export type UsageRecord = z.infer<typeof UsageRecord>;
 
 export const RunStatus = z.enum(["complete", "partial", "skipped", "failed"]);

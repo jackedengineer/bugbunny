@@ -28,14 +28,14 @@ Paths are under `packages/model/src/` unless they start with `packages/` or are 
 
 **Acceptance criteria:**
 
-- [ ] `packages/model` exists as a workspace package, typechecks, and is covered by the root test and coverage configuration with a 90% line floor
-- [ ] `createModelClient(...).call(request)` returns `completed` with the text a scripted provider was told to answer with
-- [ ] A scripted provider is exported from `@bugbunny/model/testing`
+- [x] `packages/model` exists as a workspace package, typechecks, and is covered by the root test and coverage configuration with a 90% line floor
+- [x] `createModelClient(...).call(request)` returns `completed` with the text a scripted provider was told to answer with
+- [x] A scripted provider is exported from `@bugbunny/model/testing`
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm vitest run packages/model`
-- [ ] Manual check: `pnpm install --frozen-lockfile` succeeds from a clean tree
+- [x] Tests pass: `pnpm vitest run packages/model`
+- [x] Manual check: `pnpm install --frozen-lockfile` succeeds from a clean tree
 
 **Dependencies:** None
 
@@ -49,13 +49,13 @@ Paths are under `packages/model/src/` unless they start with `packages/` or are 
 
 **Acceptance criteria:**
 
-- [ ] A user message can hold only text and tool results; an assistant message only text, tool calls and opaque blocks. A test of the types proves the wrong combinations do not compile
-- [ ] `ModelConfig` parses with zod and names a provider, a model and an effort for each of the three tiers. The defaults are Claude Haiku 5.5 at low, Claude Sonnet 5.5 at medium and Claude Opus 5.5 at high
-- [ ] Creating a client fails, with a message that names the tier, when a tier names a provider that was not supplied (SC 2, first half)
+- [x] A user message can hold only text and tool results; an assistant message only text, tool calls and opaque blocks. A test of the types proves the wrong combinations do not compile
+- [x] `ModelConfig` parses with zod and names a provider, a model and an effort for each of the three tiers. The defaults are Claude Haiku 5.5 at low, Claude Sonnet 5.5 at medium and Claude Opus 5.5 at high
+- [x] Creating a client fails, with a message that names the tier, when a tier names a provider that was not supplied (SC 2, first half)
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm vitest run packages/model/src/config.test.ts packages/model/src/types.test.ts`
+- [x] Tests pass: `pnpm vitest run packages/model/src/config.test.ts packages/model/src/types.test.ts`
 
 **Dependencies:** Task 1
 
@@ -65,8 +65,8 @@ Paths are under `packages/model/src/` unless they start with `packages/` or are 
 
 ## Checkpoint A: a typed call runs end to end
 
-- [ ] All tests pass
-- [ ] A request sent through the client to the scripted provider comes back as a typed result
+- [x] All tests pass
+- [x] A request sent through the client to the scripted provider comes back as a typed result
 
 ---
 
@@ -78,14 +78,14 @@ Paths are under `packages/model/src/` unless they start with `packages/` or are 
 
 **Acceptance criteria:**
 
-- [ ] Cost is computed in whole nano-dollars from uncached input, cache-read, cache-write and output tokens, each at its own rate (SC 16)
-- [ ] Hand-worked examples pass for Claude Haiku 5.5, Claude Sonnet 5.5 and Claude Opus 5.5, taken from the published prices
-- [ ] Claude Haiku 5.5 uses its low rate card for a prompt of 100,000 tokens or fewer and its high card above that, for the whole call (SC 17)
-- [ ] Creating a client fails when a tier's model has no price (SC 2, second half)
+- [x] Cost is computed in whole nano-dollars from uncached input, cache-read, cache-write and output tokens, each at its own rate (SC 16)
+- [x] Hand-worked examples pass for Claude Haiku 5.5, Claude Sonnet 5.5 and Claude Opus 5.5, taken from the published prices
+- [x] Claude Haiku 5.5 uses its low rate card for a prompt of 100,000 tokens or fewer and its high card above that, for the whole call (SC 17)
+- [x] Creating a client fails when a tier's model has no price (SC 2, second half)
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm vitest run packages/model/src/prices.test.ts`
+- [x] Tests pass: `pnpm vitest run packages/model/src/prices.test.ts`
 
 **Dependencies:** Task 2
 
@@ -99,13 +99,13 @@ Paths are under `packages/model/src/` unless they start with `packages/` or are 
 
 **Acceptance criteria:**
 
-- [ ] The input bound counts every byte of the system prompt, the messages, the tool definitions and the output schema as one token, plus a stated overhead
-- [ ] The bound uses the dearest rate that could apply: the cache-write rate when caching is on, and the high rate card when the bound passes the threshold
-- [ ] For generated requests and any usage they could produce, the bound is never below the real cost (SC 18)
+- [x] The input bound counts every byte of the system prompt, the messages, the tool definitions and the output schema as one token, plus a stated overhead
+- [x] The bound uses the dearest rate that could apply: the cache-write rate when caching is on, and the high rate card when the bound passes the threshold
+- [x] For generated requests and any usage they could produce, the bound is never below the real cost (SC 18)
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm vitest run packages/model/src/prices.test.ts`
+- [x] Tests pass: `pnpm vitest run packages/model/src/prices.test.ts`
 
 **Dependencies:** Task 3
 
@@ -119,14 +119,14 @@ Paths are under `packages/model/src/` unless they start with `packages/` or are 
 
 **Acceptance criteria:**
 
-- [ ] A reservation larger than what remains is refused and changes nothing
-- [ ] Settling charges the real cost and releases the rest of the reservation
-- [ ] Over random sequences of reservations and settlements, with several in flight at once, the amount spent never exceeds the limit (SC 20)
-- [ ] An unlimited budget never refuses and still counts what was spent
+- [x] A reservation larger than what remains is refused and changes nothing
+- [x] Settling charges the real cost and releases the rest of the reservation
+- [x] Over random sequences of reservations and settlements, with several in flight at once, the amount spent never exceeds the limit (SC 20)
+- [x] An unlimited budget never refuses and still counts what was spent
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm vitest run packages/model/src/budget.test.ts`
+- [x] Tests pass: `pnpm vitest run packages/model/src/budget.test.ts`
 
 **Dependencies:** Task 3
 
@@ -140,13 +140,13 @@ Paths are under `packages/model/src/` unless they start with `packages/` or are 
 
 **Acceptance criteria:**
 
-- [ ] `UsageRecord` in `packages/shared` gains `cacheWriteInputTokens`, defaulting to zero; existing records still parse
-- [ ] The ledger returns one record per stage, tier and model, and the records add up to the calls recorded (SC 22)
-- [ ] `packages/pipeline` sums cache-write tokens (SC 24)
+- [x] `UsageRecord` in `packages/shared` gains `cacheWriteInputTokens`, defaulting to zero; existing records still parse
+- [x] The ledger returns one record per stage, tier and model, and the records add up to the calls recorded (SC 22)
+- [x] `packages/pipeline` sums cache-write tokens (SC 24)
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm vitest run packages/model/src/ledger.test.ts packages/shared packages/pipeline/src/review.test.ts`
+- [x] Tests pass: `pnpm vitest run packages/model/src/ledger.test.ts packages/shared packages/pipeline/src/review.test.ts`
 
 **Dependencies:** Task 3
 
@@ -156,8 +156,8 @@ Paths are under `packages/model/src/` unless they start with `packages/` or are 
 
 ## Checkpoint B: the limit holds
 
-- [ ] All tests pass
-- [ ] The property test shows that no sequence of calls spends more than the limit
+- [x] All tests pass
+- [x] The property test shows that no sequence of calls spends more than the limit
 
 ---
 
@@ -169,16 +169,16 @@ Paths are under `packages/model/src/` unless they start with `packages/` or are 
 
 **Acceptance criteria:**
 
-- [ ] Each of `completed`, `tool-calls`, `truncated`, `refused` and `failed` is returned for the provider response that means it, and `call` does not throw when a provider does (SC 1)
-- [ ] A call whose worst-case cost is more than the budget has left is not sent, and the result is `over-budget` with what was needed and what was left (SC 19)
-- [ ] A failed or refused call that used tokens is charged for them (SC 21)
-- [ ] With calls in flight at once against a provider that uses everything it may, the total spent never exceeds the limit (SC 20, through the client)
-- [ ] Every call sends one event to the observer, including calls the budget stopped; an observer that throws does not change the result (SC 23)
-- [ ] A client cannot be created without a budget (SC 5)
+- [x] Each of `completed`, `tool-calls`, `truncated`, `refused` and `failed` is returned for the provider response that means it, and `call` does not throw when a provider does (SC 1)
+- [x] A call whose worst-case cost is more than the budget has left is not sent, and the result is `over-budget` with what was needed and what was left (SC 19)
+- [x] A failed or refused call that used tokens is charged for them (SC 21)
+- [x] With calls in flight at once against a provider that uses everything it may, the total spent never exceeds the limit (SC 20, through the client)
+- [x] Every call sends one event to the observer, including calls the budget stopped; an observer that throws does not change the result (SC 23)
+- [x] A client cannot be created without a budget (SC 5)
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm vitest run packages/model/src/client.test.ts`
+- [x] Tests pass: `pnpm vitest run packages/model/src/client.test.ts`
 
 **Dependencies:** Tasks 4, 5, 6
 
@@ -192,13 +192,13 @@ Paths are under `packages/model/src/` unless they start with `packages/` or are 
 
 **Acceptance criteria:**
 
-- [ ] With a schema, `completed` carries the parsed value, typed from the schema
-- [ ] Text that is not JSON, or does not match the schema, is `failed` with `invalid-output`, and its usage is still reported and charged (SC 3)
-- [ ] With no schema, `completed` carries the text
+- [x] With a schema, `completed` carries the parsed value, typed from the schema
+- [x] Text that is not JSON, or does not match the schema, is `failed` with `invalid-output`, and its usage is still reported and charged (SC 3)
+- [x] With no schema, `completed` carries the text
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm vitest run packages/model/src/client.test.ts`
+- [x] Tests pass: `pnpm vitest run packages/model/src/client.test.ts`
 
 **Dependencies:** Task 7
 
@@ -208,8 +208,8 @@ Paths are under `packages/model/src/` unless they start with `packages/` or are 
 
 ## Checkpoint C: everything but the wire
 
-- [ ] All tests pass
-- [ ] With the scripted provider: every outcome, usage records that add up, an over-budget stop, a schema that parses and one that does not
+- [x] All tests pass
+- [x] With the scripted provider: every outcome, usage records that add up, an over-budget stop, a schema that parses and one that does not
 
 ---
 
