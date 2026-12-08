@@ -48,7 +48,7 @@ types, configuration
 
 ### Checkpoint A: a typed call runs end to end
 
-- [ ] A request sent through the client to the scripted provider comes back as a typed result; lint, typecheck and tests pass
+- [x] A request sent through the client to the scripted provider comes back as a typed result; lint, typecheck and tests pass
 
 ### Phase 2: Money
 
@@ -59,7 +59,7 @@ types, configuration
 
 ### Checkpoint B: the limit holds
 
-- [ ] The property test shows that no sequence of calls spends more than the limit
+- [x] The property test shows that no sequence of calls spends more than the limit
 
 ### Phase 3: The call path
 
@@ -68,7 +68,7 @@ types, configuration
 
 ### Checkpoint C: everything but the wire
 
-- [ ] With the scripted provider: every outcome, usage records that add up, an over-budget stop, a schema that parses and one that does not
+- [x] With the scripted provider: every outcome, usage records that add up, an over-budget stop, a schema that parses and one that does not
 
 ### Phase 4: The Anthropic provider
 

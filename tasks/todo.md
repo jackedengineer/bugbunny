@@ -65,8 +65,8 @@ Paths are under `packages/model/src/` unless they start with `packages/` or are 
 
 ## Checkpoint A: a typed call runs end to end
 
-- [ ] All tests pass
-- [ ] A request sent through the client to the scripted provider comes back as a typed result
+- [x] All tests pass
+- [x] A request sent through the client to the scripted provider comes back as a typed result
 
 ---
 
@@ -156,8 +156,8 @@ Paths are under `packages/model/src/` unless they start with `packages/` or are 
 
 ## Checkpoint B: the limit holds
 
-- [ ] All tests pass
-- [ ] The property test shows that no sequence of calls spends more than the limit
+- [x] All tests pass
+- [x] The property test shows that no sequence of calls spends more than the limit
 
 ---
 
@@ -208,8 +208,8 @@ Paths are under `packages/model/src/` unless they start with `packages/` or are 
 
 ## Checkpoint C: everything but the wire
 
-- [ ] All tests pass
-- [ ] With the scripted provider: every outcome, usage records that add up, an over-budget stop, a schema that parses and one that does not
+- [x] All tests pass
+- [x] With the scripted provider: every outcome, usage records that add up, an over-budget stop, a schema that parses and one that does not
 
 ---
 
