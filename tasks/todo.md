@@ -1,6 +1,6 @@
-# Tasks: review-pipeline V1
+# Tasks: model-layer V1
 
-Plan: `tasks/plan.md` · Spec: `spec/SPEC-review-pipeline.md` · "SC n" refers to the spec's numbered success criteria.
+Plan: `tasks/plan.md` · Spec: `spec/SPEC-model-layer.md` · "SC n" refers to the spec's numbered success criteria.
 
 **Every task** is done test-first and ends with all three of these passing, in addition to its own verification:
 
@@ -16,597 +16,344 @@ pnpm typecheck
 pnpm test
 ```
 
-Paths are under `packages/pipeline/src/` unless they start with `packages/` or are root files.
+Paths are under `packages/model/src/` unless they start with `packages/` or are root files.
 
 ---
 
 ## Phase 1: Foundation and walking skeleton
 
-## Task 1: Tooling for direct TypeScript execution and coverage
+## Task 1: Package, dependency and a call that returns
 
-**Description:** Configure the workspace so Node runs `.ts` files directly and coverage can be measured. Switch the shared package's imports to carry the `.ts` extension.
+**Description:** Create `@bugbunny/model` with the official SDK as its one new runtime dependency, and a walking skeleton: a client that sends a request to a scripted provider and returns a typed result.
 
 **Acceptance criteria:**
 
-- [x] `tsconfig.base.json` enables `allowImportingTsExtensions` and `erasableSyntaxOnly`, with Node types available
-- [x] `@types/node` and `@vitest/coverage-v8` are added as dev dependencies; a root `vitest.config.ts` defines coverage
-- [x] `path.matchesGlob` and `util.parseArgs` work on the pinned Node version without a warning that blocks use
+- [ ] `packages/model` exists as a workspace package, typechecks, and is covered by the root test and coverage configuration with a 90% line floor
+- [ ] `createModelClient(...).call(request)` returns `completed` with the text a scripted provider was told to answer with
+- [ ] A scripted provider is exported from `@bugbunny/model/testing`
 
 **Verification:**
 
-- [x] Manual check: `node packages/shared/src/index.ts` exits 0
-- [x] Manual check: `pnpm vitest run --coverage packages/shared` prints a coverage table
+- [ ] Tests pass: `pnpm vitest run packages/model`
+- [ ] Manual check: `pnpm install --frozen-lockfile` succeeds from a clean tree
 
 **Dependencies:** None
 
-**Files likely touched:** `tsconfig.base.json`, `package.json`, `pnpm-lock.yaml`, `vitest.config.ts`, `packages/shared/src/index.ts`
+**Files likely touched:** `packages/model/package.json`, `packages/model/tsconfig.json`, `index.ts`, `client.ts`, `provider.ts`, `types.ts`, `testing/fake-provider.ts`, `vitest.config.ts`, `pnpm-lock.yaml`
 
 **Estimated scope:** Small
 
-## Task 2: Shared contracts
+## Task 2: Conversation types and configuration
 
-**Description:** Define the data contracts the spec lists under "Interfaces at the boundary" as zod schemas with inferred types: `Candidate`, the extended `Finding`, the run types and the trace envelope.
+**Description:** Define what a conversation can contain and how a tier becomes a model, so that illegal conversations and unpriced models cannot be written.
 
 **Acceptance criteria:**
 
-- [x] `Candidate` and `Finding` schemas exist; `Finding` gains a `category` and the `deterministic-check` verification value; the existing blocker rule still holds
-- [x] `ReviewInput`, `RunResult`, `RunReport`, `UsageRecord`, `GateConfig` and `GateStep` schemas exist, with gate defaults of 0.7 and 5
-- [x] A trace event envelope and the pipeline's own event types exist as one discriminated union
+- [ ] A user message can hold only text and tool results; an assistant message only text, tool calls and opaque blocks. A test of the types proves the wrong combinations do not compile
+- [ ] `ModelConfig` parses with zod and names a provider, a model and an effort for each of the three tiers. The defaults are Claude Haiku 5.5 at low, Claude Sonnet 5.5 at medium and Claude Opus 5.5 at high
+- [ ] Creating a client fails, with a message that names the tier, when a tier names a provider that was not supplied (SC 2, first half)
 
 **Verification:**
 
-- [x] Tests pass: `pnpm vitest run packages/shared`
+- [ ] Tests pass: `pnpm vitest run packages/model/src/config.test.ts packages/model/src/types.test.ts`
 
 **Dependencies:** Task 1
 
-**Files likely touched:** `packages/shared/src/finding.ts`, `packages/shared/src/run.ts`, `packages/shared/src/trace.ts`, `packages/shared/src/index.ts`, plus tests
-
-**Estimated scope:** Medium
-
-## Task 3: Fixture-repository builder
-
-**Description:** Create the `packages/pipeline` package and a test helper that builds a real git repository in a temporary directory from a short description of commits. Every later test uses it.
-
-**Acceptance criteria:**
-
-- [x] The helper creates a repository with the described commits and returns their SHAs
-- [x] Output is deterministic: fixed author, dates and default branch, with user and system git configuration ignored
-- [x] It supports the cases later tasks need: renames, deletions, binary files, symlinks, file modes
-
-**Verification:**
-
-- [x] Tests pass: `pnpm vitest run packages/pipeline/src/testing`
-
-**Dependencies:** Task 1
-
-**Files likely touched:** `packages/pipeline/package.json`, `packages/pipeline/tsconfig.json`, `testing/fixture-repo.ts`, `testing/fixture-repo.test.ts`
-
-**Estimated scope:** Medium
-
-## Task 4: Safe git invocation and ref resolution
-
-**Description:** Write the single helper through which the module calls git, and the function that turns a user-supplied ref into a commit SHA. This is the module's main contact with untrusted input.
-
-**Acceptance criteria:**
-
-- [x] Git is called only with `execFile`, fixed arguments, a timeout, an output cap, and an environment that ignores system and user configuration
-- [x] A ref that does not resolve to a commit, or begins with a dash, is rejected before any other git command runs (SC 5)
-- [x] In a fixture repository configured with an external diff driver and a textconv filter that write a marker file, no marker file appears (SC 11)
-
-**Verification:**
-
-- [x] Tests pass: `pnpm vitest run packages/pipeline/src/git`
-- [x] Manual check: search the package for other process-spawning calls; there are none
-
-**Dependencies:** Task 3
-
-**Files likely touched:** `git/exec.ts`, `git/refs.ts`, `git/exec.test.ts`, `git/refs.test.ts`
+**Files likely touched:** `types.ts`, `config.ts`, `client.ts`, and their tests
 
 **Estimated scope:** Small
 
-## Task 5: Walking skeleton: `review()` and the trace writer
+## Checkpoint A: a typed call runs end to end
 
-**Description:** Make `review()` run end to end with nothing in the middle: resolve the refs, open a trace, return an empty result. Define the stage interfaces file. Later tasks fill in the stages.
-
-**Acceptance criteria:**
-
-- [x] `review(input)` on a fixture repository returns a `RunResult` that validates against its schema, with status `complete` and no findings
-- [x] The trace writer emits JSON lines with a run id, sequence number and timestamp; run start and finish events validate (SC 32, 33 in part)
-- [x] Clock and id generator are injected through an internal factory; the public signature matches the spec
-
-**Verification:**
-
-- [x] Tests pass: `pnpm vitest run packages/pipeline/src/review.test.ts packages/pipeline/src/trace`
-
-**Dependencies:** Tasks 2, 4
-
-**Files likely touched:** `review.ts`, `stages.ts`, `trace/writer.ts`, `review.test.ts`, `trace/writer.test.ts`
-
-**Estimated scope:** Medium
-
-## Checkpoint A: skeleton runs end to end (owner review)
-
-- [x] All tests pass
-- [x] `review()` returns a valid empty result and a valid trace for a fixture repository
-- [x] **Owner reviews the contracts in `packages/shared`** before Phase 2 (approved 2026-11-24)
-- [x] Backup archive sent, or commits pushed if a repository exists
+- [ ] All tests pass
+- [ ] A request sent through the client to the scripted provider comes back as a typed result
 
 ---
 
-## Phase 2: What changed and what can be read
+## Phase 2: Money
 
-## Task 6: Diff intake: the change set
+## Task 3: Price table and the cost of a call
 
-**Description:** Compute the change set between the merge base and the head: files with status, renames, hunks and head-side line numbers. The file list comes from `git diff --raw -z`; hunks come from one diff per file.
-
-**Acceptance criteria:**
-
-- [x] Added, modified, deleted and renamed files are reported with correct status and old path (SC 1)
-- [x] Hunks carry correct head-side line numbers and the text of added lines, including files with no trailing newline
-- [x] Paths with spaces, quotes and non-ASCII characters, mode-only changes and binary files are handled without a parse error
-
-**Verification:**
-
-- [x] Tests pass: `pnpm vitest run packages/pipeline/src/diff`
-
-**Dependencies:** Task 5
-
-**Files likely touched:** `diff/change-set.ts`, `diff/compute.ts`, `diff/parse-hunks.ts`, plus tests
-
-**Estimated scope:** Medium
-
-## Task 7: Exclusions and risk tags
-
-**Description:** Mark files that should not be reviewed and tag the rest by risk, using path rules and generated-file markers.
+**Description:** Price a call from what the provider says it used.
 
 **Acceptance criteria:**
 
-- [x] Lockfiles, vendored and build directories, minified, binary and generated files are excluded, each with a reason (SC 2)
-- [x] Reviewable files carry risk tags for authentication, authorisation, payments, migrations, configuration and API routes (SC 3)
-- [x] Rules are a data table, so adding one needs no code change elsewhere
+- [ ] Cost is computed in whole nano-dollars from uncached input, cache-read, cache-write and output tokens, each at its own rate (SC 16)
+- [ ] Hand-worked examples pass for Claude Haiku 5.5, Claude Sonnet 5.5 and Claude Opus 5.5, taken from the published prices
+- [ ] Claude Haiku 5.5 uses its low rate card for a prompt of 100,000 tokens or fewer and its high card above that, for the whole call (SC 17)
+- [ ] Creating a client fails when a tier's model has no price (SC 2, second half)
 
 **Verification:**
 
-- [x] Tests pass: `pnpm vitest run packages/pipeline/src/diff`
-
-**Dependencies:** Task 6
-
-**Files likely touched:** `diff/exclusions.ts`, `diff/risk.ts`, plus tests
-
-**Estimated scope:** Small
-
-## Task 8: Size limit and risk ordering
-
-**Description:** When a change is larger than the limit, keep the highest-risk files and record the rest as not reviewed.
-
-**Acceptance criteria:**
-
-- [x] Over 150 files or 4,000 changed lines, files are kept in risk order up to the limit (SC 4)
-- [x] Files left out are listed in the change set and the run is marked `partial`
-- [x] Both limits are configurable through `ReviewInput`
-
-**Verification:**
-
-- [x] Tests pass: `pnpm vitest run packages/pipeline/src/diff`
-
-**Dependencies:** Task 7
-
-**Files likely touched:** `diff/limit.ts`, `diff/limit.test.ts`, `diff/compute.ts`
-
-**Estimated scope:** Small
-
-## Task 9: Runtime: path validation and file reads
-
-**Description:** Define the `Runtime` interface and implement path validation and `readFile` on `GitRuntime`, reading from git objects at the pinned commit.
-
-**Acceptance criteria:**
-
-- [x] Content is returned exactly as committed, for the head or the base, with optional line ranges, regardless of working tree state (SC 6)
-- [x] Absolute paths, `..`, NUL bytes and leading dashes are refused; a symlink returns its link text flagged; a submodule is reported unreadable (SC 7, 8)
-- [x] Files over 256 KB are cut at a line boundary and flagged; binary files are flagged and return no content (SC 9 in part)
-
-**Verification:**
-
-- [x] Tests pass: `pnpm vitest run packages/pipeline/src/runtime`
-
-**Dependencies:** Task 4
-
-**Files likely touched:** `runtime/types.ts`, `runtime/path.ts`, `runtime/git-runtime.ts`, plus tests
-
-**Estimated scope:** Medium
-
-## Task 10: Runtime: list, glob and grep
-
-**Description:** Implement the remaining three `Runtime` methods against the pinned commit.
-
-**Acceptance criteria:**
-
-- [x] `listDir` returns entries with their type; `glob` matches tracked paths; `grep` returns path, line and text
-- [x] Results over their limits are cut and flagged (SC 9)
-- [x] A search pattern cannot be read as a git option, and a slow pattern is stopped by the timeout
-- [x] The runtime exposes exactly four methods, and a test fails if a fifth is added (SC 10; moved here from Task 9, since the object is only complete now)
-
-**Verification:**
-
-- [x] Tests pass: `pnpm vitest run packages/pipeline/src/runtime`
-
-**Dependencies:** Task 9
-
-**Files likely touched:** `runtime/git-runtime.ts`, `runtime/git-runtime.test.ts`
-
-**Estimated scope:** Medium
-
-## Checkpoint B: real change sets and safe reads
-
-- [x] All tests pass
-- [x] `review()` reports a correct change set for two commits of this repository
-- [x] Diff time for a 150-file change and median read time are measured and written into ADR-0005
-- [x] Backup archive sent, or commits pushed
-
----
-
-## Phase 3: Noise gate
-
-## Task 11: Candidate validation and location check
-
-**Description:** The first gate step. Parse untrusted candidates and drop any whose cited location does not exist at the head commit.
-
-**Acceptance criteria:**
-
-- [x] A candidate that fails the schema is dropped and counted; the rest continue (SC 14)
-- [x] A candidate citing a missing file, or a line past the end of the file, is dropped with the reason (SC 21)
-- [x] The shared step signature and the dropped-item record are defined for the steps that follow
-
-**Verification:**
-
-- [x] Tests pass: `pnpm vitest run packages/pipeline/src/gate`
-
-**Dependencies:** Tasks 2, 9
-
-**Files likely touched:** `gate/types.ts`, `gate/validate.ts`, `gate/location.ts`, plus tests
-
-**Estimated scope:** Medium
-
-## Task 11b: Pre-existing check
-
-**Description:** Hold back findings on code the change did not touch, unless the finding names the changed line that causes it. Added on 2026-12-07 with the owner's approval. Extends the shared contracts: a `pre-existing` gate step, a `holdBackPreExisting` setting and an optional `causedBy` location.
-
-**Acceptance criteria:**
-
-- [x] A candidate more than three lines from every touched line, with no `causedBy`, is held back with a reason; one within three lines is kept (SC 40)
-- [x] A candidate with a `causedBy` on a touched line is kept and its finding carries the cause; a `causedBy` on an untouched line does not rescue it (SC 41)
-- [x] With `holdBackPreExisting` off, the step keeps everything; lines next to a pure removal count as touched
-
-**Verification:**
-
-- [x] Tests pass: `pnpm vitest run packages/pipeline/src/gate packages/shared`
-
-**Dependencies:** Tasks 6, 11
-
-**Files likely touched:** `packages/shared/src/finding.ts`, `packages/shared/src/run.ts`, `gate/pre-existing.ts`, plus tests
-
-**Estimated scope:** Medium
-
-## Task 12: Fingerprint and merge
-
-**Description:** Compute a stable fingerprint for each candidate and merge duplicates.
-
-**Acceptance criteria:**
-
-- [x] The fingerprint is built from category, path and the whitespace-normalised cited text, and does not change when line numbers shift
-- [x] Candidates with the same fingerprint, or the same category and overlapping lines in one file, merge into one (SC 24)
-- [x] The merged finding keeps the higher severity and confidence and records every source
-
-**Verification:**
-
-- [x] Tests pass: `pnpm vitest run packages/pipeline/src/gate`
-
-**Dependencies:** Task 11
-
-**Files likely touched:** `gate/fingerprint.ts`, `gate/merge.ts`, plus tests
-
-**Estimated scope:** Small
-
-## Task 13: Verifier outcome, verification policy and confidence floor
-
-**Description:** Three small steps that decide what survives on the strength of its checking.
-
-**Acceptance criteria:**
-
-- [x] A refuted candidate is always dropped (SC 22)
-- [x] With the default policy, a finder candidate with no confirming verdict is held back; deterministic-check findings are exempt (SC 23)
-- [x] Findings below the confidence floor are dropped; deterministic-check findings are exempt
-
-**Verification:**
-
-- [x] Tests pass: `pnpm vitest run packages/pipeline/src/gate`
-
-**Dependencies:** Task 11
-
-**Files likely touched:** `gate/verification.ts`, `gate/threshold.ts`, plus tests
-
-**Estimated scope:** Small
-
-## Task 14: Suppression, cap and gate composition
-
-**Description:** Add the last two steps and compose all seven into the gate, in the fixed order. The first three (validation aside: location and pre-existing) form an intake half that runs before the verifier; the rest run after it.
-
-**Acceptance criteria:**
-
-- [x] A finding matching the JSON suppression store is dropped unless its category is in the critical list (SC 25)
-- [x] At most `maxFindings` are returned, ordered by severity then confidence; `heldBack` counts the rest by step (SC 26)
-- [x] The gate applies the seven steps in the spec's order, and a test fails if the order changes (SC 20)
-
-**Verification:**
-
-- [x] Tests pass: `pnpm vitest run packages/pipeline/src/gate`
-
-**Dependencies:** Tasks 12, 13
-
-**Files likely touched:** `gate/suppression.ts`, `gate/cap.ts`, `gate/run-gate.ts`, plus tests
-
-**Estimated scope:** Medium
-
-## Checkpoint C: the gate decides and explains
-
-- [x] All tests pass
-- [x] For a mixed batch of candidates, every dropped item carries its step and a reason, and the counts add up
-- [x] Backup archive sent, or commits pushed
-
----
-
-## Phase 4: Stages
-
-## Task 15: Triage rules and the skip path
-
-**Description:** Add the default rule-based triage and make `review()` stop early when there is nothing to review.
-
-**Acceptance criteria:**
-
-- [x] A change with only documentation or excluded files ends as `skipped`, and no check, finder or verifier is called (SC 12)
-- [x] A change touching a high-risk path gets depth `deep`; other reviewable changes get `standard` (SC 13)
-- [x] The triage decision and its reason are written to the trace
-
-**Verification:**
-
-- [x] Tests pass: `pnpm vitest run packages/pipeline/src/triage packages/pipeline/src/review.test.ts`
-
-**Dependencies:** Tasks 7, 5
-
-**Files likely touched:** `triage/rules.ts`, `triage/rules.test.ts`, `review.ts`, `review.test.ts`
-
-**Estimated scope:** Small
-
-## Task 16: Running checks and finders with isolation
-
-**Description:** Run checks, then finders in parallel, so that one failing stage cannot take down the run. Add stub stages for tests and for other modules.
-
-**Acceptance criteria:**
-
-- [x] Checks run before finders; finders run in parallel and receive the stage context
-- [x] A finder that throws or passes its deadline is recorded in the trace and the run is marked `partial` (SC 15)
-- [x] When the abort signal fires, no new stage starts and the run returns what it has as `partial` (SC 16)
-
-**Verification:**
-
-- [x] Tests pass: `pnpm vitest run packages/pipeline/src/run-stages.test.ts`
-
-**Dependencies:** Tasks 5, 10
-
-**Files likely touched:** `run-stages.ts`, `run-stages.test.ts`, `testing/stub-stages.ts`, `review.ts`
-
-**Estimated scope:** Medium
-
-## Task 17: Verifier wiring, snapshots and usage
-
-**Description:** Pass candidates to the verifier, run the gate, and record what the evals need to see.
-
-**Acceptance criteria:**
-
-- [x] Verifier verdicts reach the gate; a verifier that fails leaves candidates unverified and the run `partial`
-- [x] `RunResult.snapshots` holds candidates, candidates after the verifier, and findings after the gate
-- [x] Usage records returned by stages are summed into the run report by tier
-- [x] Validation, location and pre-existing checks run before the verifier is called, so it never sees a candidate that will be dropped (SC 43)
-
-**Verification:**
-
-- [x] Tests pass: `pnpm vitest run packages/pipeline/src/review.test.ts`
-
-**Dependencies:** Tasks 14, 16
-
-**Files likely touched:** `review.ts`, `run-stages.ts`, `review.test.ts`
-
-**Estimated scope:** Small
-
-## Task 18: Secret scan
-
-**Description:** The first deterministic check: high-precision patterns over added lines.
-
-**Acceptance criteria:**
-
-- [x] Each format in SC 17 is detected on an added line and reported with `deterministic-check` verification
-- [x] The same string on a removed or unchanged line, and documented placeholder forms, are not reported (SC 18)
-- [x] No finding contains a full secret: text shows a prefix and a mask (SC 19)
-
-**Verification:**
-
-- [x] Tests pass: `pnpm vitest run packages/pipeline/src/checks`
-- [x] Manual check: no complete key-shaped string appears in any committed file
-
-**Dependencies:** Tasks 6, 16
-
-**Files likely touched:** `checks/secret-scan.ts`, `checks/patterns.ts`, plus tests
-
-**Estimated scope:** Medium
-
-## Checkpoint D: stub agents end to end
-
-- [x] All tests pass
-- [x] With stub stages: more than five candidates yield five findings; a refuted candidate is absent; a throwing finder yields `partial`
-- [x] A fixture change that adds a key-shaped string yields one masked finding with default stages
-- [x] Backup archive sent, or commits pushed
-
----
-
-## Phase 5: Output and command line
-
-## Task 19: Sanitiser
-
-**Description:** Make any text that came from a model or a repository safe to post in a pull request.
-
-**Acceptance criteria:**
-
-- [x] User mentions are neutralised; raw HTML and images are removed; links to hosts off the allowlist become plain text (SC 30)
-- [x] Code fences are balanced, and control characters are removed
-- [x] Text over its limit is cut and marked as cut (SC 31)
-
-**Verification:**
-
-- [x] Tests pass: `pnpm vitest run packages/pipeline/src/render`
+- [ ] Tests pass: `pnpm vitest run packages/model/src/prices.test.ts`
 
 **Dependencies:** Task 2
 
-**Files likely touched:** `render/sanitise.ts`, `render/sanitise.test.ts`
+**Files likely touched:** `prices.ts`, `prices.test.ts`, `client.ts`
 
 **Estimated scope:** Small
 
-## Task 20: Verdict renderer
+## Task 4: The worst-case cost of a request
 
-**Description:** Render one Markdown verdict from a run.
+**Description:** Before a call is sent, say the most it could cost.
 
 **Acceptance criteria:**
 
-- [x] The verdict has a summary line, each finding with location, explanation and evidence, and the held-back count (SC 28)
-- [x] A complete run with no findings renders "All clear"; a partial or failed run renders "Review incomplete" with the reason and never "All clear" (SC 29)
-- [x] The whole verdict stays under 20,000 characters (SC 31)
-- [x] The verdict ends with one machine-readable `bugbunny-result` line that parses against its schema (SC 42)
+- [ ] The input bound counts every byte of the system prompt, the messages, the tool definitions and the output schema as one token, plus a stated overhead
+- [ ] The bound uses the dearest rate that could apply: the cache-write rate when caching is on, and the high rate card when the bound passes the threshold
+- [ ] For generated requests and any usage they could produce, the bound is never below the real cost (SC 18)
 
 **Verification:**
 
-- [x] Tests pass: `pnpm vitest run packages/pipeline/src/render`
-- [x] Manual check: read the snapshot files; they look right as a pull request comment
+- [ ] Tests pass: `pnpm vitest run packages/model/src/prices.test.ts`
 
-**Dependencies:** Task 19
+**Dependencies:** Task 3
 
-**Files likely touched:** `render/verdict.ts`, `render/verdict.test.ts`, snapshot files
+**Files likely touched:** `prices.ts`, `prices.test.ts`
 
 **Estimated scope:** Small
 
-## Task 21: Output files and run report
+## Task 5: The budget
 
-**Description:** Write the four output files and complete the run report.
+**Description:** The per-run spending limit: reserve before a call, settle after.
 
 **Acceptance criteria:**
 
-- [x] With `outDir` set, `findings.json`, `verdict.md`, `report.json` and `trace.jsonl` are written, and each validates against its schema (SC 32)
-- [x] The report lists stage timings, exclusions with reasons, files not reviewed and summed usage
-- [x] The trace has an event for each check finding, candidate, verifier verdict, gate decision and error (SC 33)
+- [ ] A reservation larger than what remains is refused and changes nothing
+- [ ] Settling charges the real cost and releases the rest of the reservation
+- [ ] Over random sequences of reservations and settlements, with several in flight at once, the amount spent never exceeds the limit (SC 20)
+- [ ] An unlimited budget never refuses and still counts what was spent
 
 **Verification:**
 
-- [x] Tests pass: `pnpm vitest run packages/pipeline/src/output packages/pipeline/src/review.test.ts`
+- [ ] Tests pass: `pnpm vitest run packages/model/src/budget.test.ts`
 
-**Dependencies:** Tasks 17, 20
+**Dependencies:** Task 3
 
-**Files likely touched:** `output/write.ts`, `output/write.test.ts`, `review.ts`
+**Files likely touched:** `budget.ts`, `budget.test.ts`
 
 **Estimated scope:** Small
 
-## Task 22: Command line
+## Task 6: The usage ledger and the shared usage record
 
-**Description:** The `review` command.
+**Description:** Report what was spent, per stage, tier and model, in the shape the pipeline already sums.
 
 **Acceptance criteria:**
 
-- [x] `review --repo <path> --base <ref> --head <ref>` prints the verdict and writes the output files (SC 35)
-- [x] Exit codes: 0 for nothing at or above `--fail-on`, 1 for at least one, 2 for a usage error or failed run (SC 36)
-- [x] `--json` prints only the `RunResult` on standard output (SC 37)
+- [ ] `UsageRecord` in `packages/shared` gains `cacheWriteInputTokens`, defaulting to zero; existing records still parse
+- [ ] The ledger returns one record per stage, tier and model, and the records add up to the calls recorded (SC 22)
+- [ ] `packages/pipeline` sums cache-write tokens (SC 24)
 
 **Verification:**
 
-- [x] Tests pass: `pnpm vitest run packages/pipeline/src/cli.test.ts`
-- [x] Manual check: `node packages/pipeline/src/cli.ts review --repo . --base HEAD~1 --head HEAD` prints a verdict
+- [ ] Tests pass: `pnpm vitest run packages/model/src/ledger.test.ts packages/shared packages/pipeline/src/review.test.ts`
 
-**Dependencies:** Task 21
+**Dependencies:** Task 3
 
-**Files likely touched:** `cli.ts`, `cli.test.ts`, `packages/pipeline/package.json`
+**Files likely touched:** `ledger.ts`, `ledger.test.ts`, `packages/shared/src/run.ts`, `packages/pipeline/src/usage.ts`, their tests
 
 **Estimated scope:** Small
 
-## Checkpoint E: usable from a terminal
+## Checkpoint B: the limit holds
 
-- [x] All tests pass
-- [x] The command prints a verdict for a real change in this repository and writes four valid files
-- [x] Backup archive sent, or commits pushed
+- [ ] All tests pass
+- [ ] The property test shows that no sequence of calls spends more than the limit
 
 ---
 
-## Phase 6: Hardening and close-out
+## Phase 3: The call path
 
-## Task 23: Coverage floor in CI and the trace-explains-why test
+## Task 7: The six outcomes, call events and the budget in the path
 
-**Description:** Enforce the coverage floor and prove the trace is sufficient to explain a decision.
-
-**Acceptance criteria:**
-
-- [x] CI fails if line coverage in `gate/`, `runtime/`, `diff/` or `render/` drops below 90% (SC 38)
-- [x] An integration test answers, from the trace file alone, why one candidate was posted and why another was dropped (SC 34)
-- [x] Every success criterion in the spec is mapped to a named test in a short table in the package README
-
-**Verification:**
-
-- [x] Tests pass: `pnpm vitest run --coverage packages/pipeline`
-- [x] Manual check: lower a threshold locally and confirm the command fails
-
-**Dependencies:** Task 22
-
-**Files likely touched:** `vitest.config.ts`, `.github/workflows/ci.yml`, `trace/explain.test.ts`, `packages/pipeline/README.md`
-
-**Estimated scope:** Small
-
-## Task 24: Performance benchmark and runs on real repositories
-
-**Description:** Measure the pipeline's own overhead and run it on real code, as the charter requires.
+**Description:** Complete `call`: resolve, bound, reserve, send, settle, interpret, report.
 
 **Acceptance criteria:**
 
-- [x] A benchmark test processes a 150-file change with stub stages in under 5 seconds, or the target is revised with the measured figure and a reason (SC 39)
-- [x] The command is run on real changes in this repository and two public repositories; results and any defects found are written to an experiment entry
-- [x] Defects found are fixed or listed as follow-up tasks
+- [ ] Each of `completed`, `tool-calls`, `truncated`, `refused` and `failed` is returned for the provider response that means it, and `call` does not throw when a provider does (SC 1)
+- [ ] A call whose worst-case cost is more than the budget has left is not sent, and the result is `over-budget` with what was needed and what was left (SC 19)
+- [ ] A failed or refused call that used tokens is charged for them (SC 21)
+- [ ] With calls in flight at once against a provider that uses everything it may, the total spent never exceeds the limit (SC 20, through the client)
+- [ ] Every call sends one event to the observer, including calls the budget stopped; an observer that throws does not change the result (SC 23)
+- [ ] A client cannot be created without a budget (SC 5)
 
 **Verification:**
 
-- [x] Tests pass: `pnpm vitest run packages/pipeline/src/bench.test.ts`
-- [x] Manual check: the experiment entry exists with the three runs
+- [ ] Tests pass: `pnpm vitest run packages/model/src/client.test.ts`
 
-**Dependencies:** Task 23
+**Dependencies:** Tasks 4, 5, 6
 
-**Files likely touched:** `bench.test.ts`, `docs/experiments/001-pipeline-on-real-repos.md`
+**Files likely touched:** `client.ts`, `client.test.ts`, `testing/fake-provider.ts`
+
+**Estimated scope:** Medium
+
+## Task 8: Structured output
+
+**Description:** When a schema is given, return a value that matches it or a failure.
+
+**Acceptance criteria:**
+
+- [ ] With a schema, `completed` carries the parsed value, typed from the schema
+- [ ] Text that is not JSON, or does not match the schema, is `failed` with `invalid-output`, and its usage is still reported and charged (SC 3)
+- [ ] With no schema, `completed` carries the text
+
+**Verification:**
+
+- [ ] Tests pass: `pnpm vitest run packages/model/src/client.test.ts`
+
+**Dependencies:** Task 7
+
+**Files likely touched:** `client.ts`, `client.test.ts`, `types.ts`
 
 **Estimated scope:** Small
 
-## Task 25: Close-out
+## Checkpoint C: everything but the wire
+
+- [ ] All tests pass
+- [ ] With the scripted provider: every outcome, usage records that add up, an over-budget stop, a schema that parses and one that does not
+
+---
+
+## Phase 4: The Anthropic provider
+
+## Task 9: The request the SDK is given
+
+**Description:** Translate a provider request into the SDK's parameters.
+
+**Acceptance criteria:**
+
+- [ ] The parameters carry the model id, `max_tokens`, the effort under `output_config`, the system prompt, each tool with `strict: true` and a schema that forbids extra properties, and the output format when a schema is given (SC 6)
+- [ ] They never carry a sampling parameter, a thinking budget, a forced tool choice or an assistant prefill (SC 7)
+- [ ] `prefix` marks the end of the system prompt for caching, `conversation` adds automatic caching, `off` marks nothing (SC 8)
+- [ ] Text, tool calls, tool results and opaque blocks in the conversation are translated; an opaque block from another provider is refused
+
+**Verification:**
+
+- [ ] Tests pass: `pnpm vitest run packages/model/src/anthropic/request.test.ts`
+
+**Dependencies:** Task 2
+
+**Files likely touched:** `anthropic/request.ts`, `anthropic/request.test.ts`
+
+**Estimated scope:** Medium
+
+## Task 10: The response, usage and stop reasons
+
+**Description:** Translate the SDK's message into a provider response.
+
+**Acceptance criteria:**
+
+- [ ] Usage is read as uncached, cache-read, cache-write and output tokens (SC 9)
+- [ ] `refusal` becomes `refused` with its category, which may be null, and its content is not returned as an answer (SC 10)
+- [ ] `end_turn`, `tool_use`, `max_tokens`, `model_context_window_exceeded` and any other stop reason map as the spec says (SC 11)
+- [ ] A thinking block becomes an opaque block and, translated back by Task 9's code, is identical to what arrived (SC 4, SC 12)
+
+**Verification:**
+
+- [ ] Tests pass: `pnpm vitest run packages/model/src/anthropic/response.test.ts`
+
+**Dependencies:** Task 9
+
+**Files likely touched:** `anthropic/response.ts`, `anthropic/response.test.ts`
+
+**Estimated scope:** Small
+
+## Task 11: Errors, cancellation and the key
+
+**Description:** Turn everything the SDK can throw into a failure reason, without leaking the key.
+
+**Acceptance criteria:**
+
+- [ ] Each SDK error class maps to its failure reason and its retryable flag, by class and never by message text (SC 13)
+- [ ] An error raised during a stream, which carries no HTTP status, is classified by its error type
+- [ ] Firing the abort signal gives `failed` with `aborted` (SC 14)
+- [ ] A key planted in an error message is removed before the message is returned (SC 15)
+
+**Verification:**
+
+- [ ] Tests pass: `pnpm vitest run packages/model/src/anthropic/errors.test.ts`
+
+**Dependencies:** Task 9
+
+**Files likely touched:** `anthropic/errors.ts`, `anthropic/errors.test.ts`
+
+**Estimated scope:** Small
+
+## Task 12: The real SDK against recorded responses
+
+**Description:** Join the three translations into the provider, and test it by running the real SDK with a `fetch` that serves recordings.
+
+**Acceptance criteria:**
+
+- [ ] `createAnthropicProvider` calls `client.messages.stream(...).finalMessage()` and returns a provider response for a text answer, a tool call, a refusal, a truncated answer, and each recorded error
+- [ ] The tests assert the JSON body the SDK actually sent, for criteria 6, 7 and 8
+- [ ] A request with no recording fails the test, and no test opens a network connection (SC 25)
+- [ ] A key given to the provider appears in no result, usage record or call event (SC 15)
+- [ ] Each recording file says whether it was recorded from the live API or written by hand
+
+**Verification:**
+
+- [ ] Tests pass: `pnpm vitest run packages/model/src/anthropic`
+
+**Dependencies:** Tasks 7, 9, 10, 11
+
+**Files likely touched:** `anthropic/provider.ts`, `anthropic/provider.test.ts`, `testing/replay-fetch.ts`, `testing/recordings/*`
+
+**Estimated scope:** Medium
+
+## Checkpoint D: the adapter speaks the documented protocol
+
+- [ ] All tests pass
+- [ ] The real SDK, fed recorded responses, produces every outcome; an unrecorded request fails the test
+
+---
+
+## Phase 5: Proof and close-out
+
+## Task 13: The live check
+
+**Description:** Prove the prices, the token accounting and the cost bound against the real API, and replace the hand-written recordings with real ones.
+
+**Acceptance criteria:**
+
+- [ ] `pnpm model:smoke` makes one call on each tier, a tool round trip that echoes the assistant's message back, a schema-constrained call, and a repeated call that reads the cache
+- [ ] For each call it checks that the bound held against the API's own token count, and that the cost equals the usage at the published prices; it fails loudly if either does not
+- [ ] It writes real recordings, with the key and any identifying header removed, and the adapter's tests pass against them
+- [ ] The result, with what the run cost, is in `docs/experiments/002-model-layer-live-check.md`
+
+**Verification:**
+
+- [ ] Manual check: `pnpm model:smoke` exits 0 with a real key
+- [ ] Tests pass against the new recordings: `pnpm vitest run packages/model/src/anthropic`
+
+**Dependencies:** Task 12, and a model key
+
+**Files likely touched:** `smoke.ts`, `testing/recordings/*`, `package.json`, `docs/experiments/002-model-layer-live-check.md`
+
+**Estimated scope:** Medium
+
+## Task 14: Close-out
 
 **Description:** Bring the documents in line with what was built.
 
 **Acceptance criteria:**
 
-- [x] The spec is updated for anything that changed during the build
-- [x] The root README status and layout are current
-- [x] Draft material that this module absorbed is removed from `docs/drafts/`
+- [ ] `packages/model/README.md` maps each of the 27 success criteria to a named test, and the criteria test checks that table as it does the pipeline's
+- [ ] The spec has an as-built section; the root README, `CLAUDE.md` and the ADR index are current
+- [ ] The drafts lose what this module built
 
 **Verification:**
 
-- [x] Manual check: every link in the README and the spec resolves
+- [ ] Manual check: every link in the README and the spec resolves
 
-**Dependencies:** Task 24
+**Dependencies:** Task 13
 
-**Files likely touched:** `spec/SPEC-review-pipeline.md`, `README.md`, `docs/drafts/reviewer-core/*`
+**Files likely touched:** `packages/model/README.md`, `spec/SPEC-model-layer.md`, `README.md`, `CLAUDE.md`, `docs/adr/README.md`, `docs/drafts/reviewer-core/*`
 
 **Estimated scope:** Small
 
 ## Checkpoint: Complete (owner review)
 
-- [x] All 43 success criteria pass (39 in the approved spec, 4 added on 2026-12-07)
-- [x] Lint, typecheck, tests and the coverage floor pass in CI (run 48032429464 on `fadec23`)
-- [ ] **Owner reviews the module** before the next module spec is written
+- [ ] All 27 success criteria pass, each mapped to a test
+- [ ] The live check has been run with a real key and its result recorded
+- [ ] Lint, typecheck, tests and the coverage floor pass in CI
+- [ ] **Owner reviews the module and its eight decisions** before the next module spec is written
