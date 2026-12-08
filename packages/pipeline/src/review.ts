@@ -1,18 +1,30 @@
 import { randomUUID } from "node:crypto";
 import {
-  GATE_STEPS,
-  type GateStep,
+  type Candidate,
+  type Finding,
+  GateConfig,
   Limits,
   ReviewInput,
   type RunReport,
   RunResult,
   type RunStatus,
+  type StageReport,
   type TraceEvent,
+  type UsageRecord,
+  type VerifierVerdict,
 } from "@bugbunny/shared";
+import { secretScan } from "./checks/secret-scan.ts";
 import { computeChangeSet } from "./diff/compute.ts";
+import { gateDecide, gateIntake, tally } from "./gate/run-gate.ts";
+import { loadSuppressionStore, NO_SUPPRESSIONS } from "./gate/suppression.ts";
+import type { GateDecision } from "./gate/types.ts";
 import { mergeBase, resolveCommit } from "./git/refs.ts";
-import type { Stages } from "./stages.ts";
+import { errorText, runChecksAndFinders, runVerifier } from "./run-stages.ts";
+import { createGitRuntime } from "./runtime/git-runtime.ts";
+import type { Depth, StageContext, Stages } from "./stages.ts";
 import { createTraceWriter } from "./trace/writer.ts";
+import { ruleBasedTriage, triageByRules } from "./triage/rules.ts";
+import { sumUsage } from "./usage.ts";
 
 export type {
   Check,
@@ -20,6 +32,7 @@ export type {
   Finder,
   StageContext,
   Stages,
+  TriageContext,
   TriageStage,
   Verifier,
 } from "./stages.ts";
@@ -31,10 +44,41 @@ export interface ReviewDeps {
   onEvent?: (event: TraceEvent) => void;
 }
 
-export type Review = (input: ReviewInput, stages?: Partial<Stages>) => Promise<RunResult>;
+export interface ReviewOptions {
+  /** Fires when the caller wants the run to stop, for example on a newer push. */
+  signal?: AbortSignal;
+  /** How long one stage may run before the run goes on without it. Five minutes by default. */
+  stageTimeoutMs?: number;
+}
 
-function emptyTally(): Record<GateStep, number> {
-  return Object.fromEntries(GATE_STEPS.map((step) => [step, 0])) as Record<GateStep, number>;
+export type Review = (
+  input: ReviewInput,
+  stages?: Partial<Stages>,
+  options?: ReviewOptions,
+) => Promise<RunResult>;
+
+const DEPTHS: readonly Depth[] = ["skip", "standard", "deep"];
+const DEFAULT_STAGE_TIMEOUT_MS = 5 * 60 * 1000;
+
+/**
+ * Stands in for the verdict until the renderer exists. It prints nothing a
+ * model wrote: only fields the contract constrains to a safe shape.
+ */
+function interimVerdict(status: RunStatus, reasons: string[], findings: Finding[]): string {
+  const listed = findings.map(
+    (finding) =>
+      `- ${finding.severity}, ${finding.category}, ${finding.location.path}:${finding.location.line}`,
+  );
+  const count = `${findings.length} ${findings.length === 1 ? "finding" : "findings"}`;
+  if (status === "skipped") return `Nothing to review: ${reasons.join("; ")}`;
+  // A run that did not complete must never read as a clean bill of health.
+  if (status !== "complete") {
+    return [
+      `Review incomplete: ${reasons.join("; ")}`,
+      ...(listed.length ? [count, ...listed] : []),
+    ].join("\n");
+  }
+  return listed.length === 0 ? "All clear" : [count, ...listed].join("\n");
 }
 
 /**
@@ -42,8 +86,16 @@ function emptyTally(): Record<GateStep, number> {
  * clock and run id; everyone else uses the exported `review`.
  */
 export function createReview(deps: ReviewDeps): Review {
-  return async (rawInput, _stages = {}) => {
+  return async (rawInput, givenStages = {}, options = {}) => {
     const input = ReviewInput.parse(rawInput);
+    const stages: Stages = {
+      triage: ruleBasedTriage,
+      checks: [secretScan],
+      finders: [],
+      verifier: null,
+      ...givenStages,
+    };
+    const signal = options.signal ?? new AbortController().signal;
     const runId = deps.newRunId();
     const startedAt = deps.now().toISOString();
     const trace = createTraceWriter({
@@ -58,38 +110,51 @@ export function createReview(deps: ReviewDeps): Review {
       mergeBase: null,
     };
 
+    let depth: Depth | null = null;
     let filesReviewed = 0;
     let filesExcluded: RunReport["files"]["excluded"] = [];
     let filesNotReviewed: string[] = [];
 
-    function finish(status: RunStatus, partialReasons: string[]): RunResult {
-      trace.emit({ type: "run.finished", data: { status, findings: 0, heldBack: 0 } });
-      // A run that did not complete must never read as a clean bill of health.
-      const verdictMarkdown =
-        status === "complete" ? "All clear" : `Review incomplete: ${partialReasons.join("; ")}`;
+    // What the run has produced so far. `finish` reports whatever is here, so
+    // a run that stops early still accounts for the work it did.
+    const stageReports: StageReport[] = [];
+    const usage: UsageRecord[] = [];
+    const decisions: GateDecision[] = [];
+    let rejectedAtValidation = 0;
+    let findings: Finding[] = [];
+    let candidates: Candidate[] = [];
+    let afterVerifier: Candidate[] = [];
+
+    /** `reasons` says why the run is not complete, or for a skip, why there was nothing to do. */
+    function finish(status: RunStatus, reasons: string[]): RunResult {
+      const heldBack = tally(rejectedAtValidation, decisions);
+      trace.emit({
+        type: "run.finished",
+        data: { status, findings: findings.length, heldBack: heldBack.count },
+      });
       return RunResult.parse({
         runId,
         status,
-        findings: [],
-        heldBack: { count: 0, byStep: emptyTally() },
-        verdictMarkdown,
+        findings,
+        heldBack,
+        verdictMarkdown: interimVerdict(status, reasons, findings),
         report: {
           runId,
           status,
           startedAt,
           finishedAt: deps.now().toISOString(),
           ...refs,
-          depth: null,
-          stages: [],
+          depth,
+          stages: stageReports,
           files: {
             reviewed: filesReviewed,
             excluded: filesExcluded,
             notReviewed: filesNotReviewed,
           },
-          usage: [],
-          partialReasons,
+          usage: sumUsage(usage),
+          partialReasons: status === "skipped" ? [] : reasons,
         },
-        snapshots: { candidates: [], afterVerifier: [], afterGate: [] },
+        snapshots: { candidates, afterVerifier, afterGate: findings },
       });
     }
 
@@ -97,6 +162,16 @@ export function createReview(deps: ReviewDeps): Review {
       type: "run.started",
       data: { repoPath: input.repoPath, base: input.base, head: input.head },
     });
+
+    // Read before anything expensive: a suppression file that cannot be
+    // understood would bring back every finding the team has dismissed.
+    const gate = GateConfig.parse(input.gate ?? {});
+    let store = NO_SUPPRESSIONS;
+    if (gate.suppressionFile) {
+      const loaded = await loadSuppressionStore(gate.suppressionFile);
+      if (!loaded.ok) return finish("failed", [loaded.message]);
+      store = loaded.store;
+    }
 
     const base = await resolveCommit(input.repoPath, input.base);
     if (!base.ok) return finish("failed", [`base: ${base.message}`]);
@@ -122,7 +197,8 @@ export function createReview(deps: ReviewDeps): Review {
       Limits.parse(input.limits ?? {}),
     );
     if (!diff.ok) return finish("failed", [diff.message]);
-    const { files } = diff.changeSet;
+    const { changeSet } = diff;
+    const { files } = changeSet;
     filesExcluded = files.flatMap((file) =>
       file.exclusion ? [{ path: file.path, reason: file.exclusion }] : [],
     );
@@ -137,13 +213,101 @@ export function createReview(deps: ReviewDeps): Review {
         notReviewed: filesNotReviewed.length,
       },
     });
+    const partialReasons =
+      filesNotReviewed.length > 0
+        ? [`the change is over the size limit; not reviewed: ${filesNotReviewed.join(", ")}`]
+        : [];
 
-    if (filesNotReviewed.length > 0) {
-      return finish("partial", [
-        `the change is over the size limit; not reviewed: ${filesNotReviewed.join(", ")}`,
-      ]);
+    const runtime = createGitRuntime({
+      repoPath: input.repoPath,
+      headSha: head.sha,
+      baseSha: fork.sha,
+    });
+    const context = { runtime, changeSet, trace, signal };
+
+    // Triage decides whether anything expensive runs at all. If a supplied
+    // stage fails or answers nonsense, the path rules decide instead.
+    let decision: { depth: Depth; reason: string };
+    try {
+      decision = await stages.triage.decide(context);
+      if (!DEPTHS.includes(decision.depth)) {
+        throw new Error(`triage returned an unknown depth: ${String(decision.depth)}`);
+      }
+    } catch (error) {
+      trace.emit({ type: "error", data: { stage: "triage", message: errorText(error) } });
+      decision = triageByRules(changeSet);
     }
-    return finish("complete", []);
+    depth = decision.depth;
+    trace.emit({
+      type: "triage.decided",
+      data: { depth, reason: decision.reason || "no reason given" },
+    });
+
+    if (depth === "skip") {
+      // Files left out by the size limit were never looked at, so "nothing to
+      // review" would be untrue for them.
+      return partialReasons.length > 0
+        ? finish("partial", partialReasons)
+        : finish("skipped", [decision.reason]);
+    }
+
+    const stageContext: StageContext = { ...context, depth };
+    const stageDeps = {
+      now: deps.now,
+      stageTimeoutMs: options.stageTimeoutMs ?? DEFAULT_STAGE_TIMEOUT_MS,
+    };
+
+    const proposed = await runChecksAndFinders(stages, stageContext, stageDeps);
+    stageReports.push(...proposed.reports);
+    usage.push(...proposed.usage);
+    partialReasons.push(...proposed.failures);
+
+    // The first half of the gate needs no model. It runs before the verifier
+    // so that the verifier is never paid to rule on a candidate that could not
+    // be posted anyway.
+    let nextCandidate = 1;
+    const intake = await gateIntake({
+      outputs: proposed.outputs,
+      runtime,
+      changeSet,
+      config: gate,
+      nextId: () => `c_${nextCandidate++}`,
+    });
+    candidates = intake.candidates;
+    rejectedAtValidation = intake.rejected.length;
+    for (const candidate of candidates) {
+      trace.emit({ type: "candidate.emitted", data: { candidate } });
+    }
+    for (const rejected of intake.rejected) {
+      trace.emit({ type: "candidate.rejected", data: rejected });
+    }
+    const record = (made: readonly GateDecision[]) => {
+      decisions.push(...made);
+      for (const decision of made) trace.emit({ type: "gate.decision", data: decision });
+    };
+    record(intake.decisions);
+
+    // Deterministic checks are their own proof; only what a finder proposed
+    // needs a second opinion.
+    const toVerify = intake.items
+      .map((item) => item.candidate)
+      .filter((candidate) => candidate.origin === "finder");
+    let verdicts: VerifierVerdict[] = [];
+    if (stages.verifier && toVerify.length > 0) {
+      const ruled = await runVerifier(stages.verifier, toVerify, stageContext, stageDeps);
+      stageReports.push(ruled.report);
+      usage.push(...ruled.usage);
+      if (ruled.failure) partialReasons.push(ruled.failure);
+      verdicts = ruled.verdicts;
+      for (const verdict of verdicts) trace.emit({ type: "verifier.verdict", data: { verdict } });
+    }
+
+    const decided = gateDecide({ items: intake.items, verdicts, config: gate, store });
+    afterVerifier = decided.afterVerifier;
+    findings = decided.findings;
+    record(decided.decisions);
+
+    return partialReasons.length > 0 ? finish("partial", partialReasons) : finish("complete", []);
   };
 }
 

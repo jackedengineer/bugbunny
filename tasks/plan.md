@@ -81,14 +81,14 @@ contracts (shared)
 
 ### Phase 4: Stages
 
-- [ ] Task 15: Triage rules and the skip path
-- [ ] Task 16: Running checks and finders with isolation
-- [ ] Task 17: Verifier wiring, snapshots and usage
-- [ ] Task 18: Secret scan
+- [x] Task 15: Triage rules and the skip path
+- [x] Task 16: Running checks and finders with isolation
+- [x] Task 17: Verifier wiring, snapshots and usage
+- [x] Task 18: Secret scan
 
 ### Checkpoint D: stub agents end to end
 
-- [ ] With stub finders and a stub verifier: more than five candidates yield five findings, a refuted candidate is dropped, a throwing finder yields a partial run
+- [x] With stub finders and a stub verifier: more than five candidates yield five findings, a refuted candidate is dropped, a throwing finder yields a partial run
 
 ### Phase 5: Output and command line
 

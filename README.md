@@ -3,7 +3,7 @@
 A code reviewer and a QA agent that share one verdict per pull request, built for solo developers and teams under ten.
 The reviewer proposes what might be broken; the QA agent runs the app and proves it; only verified findings reach the developer.
 
-**Status:** building `review-pipeline`. Phases 1 to 3 of 6 are done (tasks 1 to 14): `review()` computes the change set, the read-only runtime reads a pinned commit, and the noise gate filters candidates in seven fixed steps. Next is Phase 4, which wires checks, finders and the verifier into `review()`.
+**Status:** building `review-pipeline`. Phases 1 to 4 of 6 are done (tasks 1 to 18): `review()` computes the change set, decides how hard to look, runs checks, finders and a verifier so that no one stage can fail the run, and passes what they propose through the noise gate. It ships one check of its own, a scan for committed keys. Finders and the verifier are stubs until `review-agents`. Next is Phase 5: the verdict a developer reads, the output files and the command line.
 
 ## How this project is run
 

@@ -363,13 +363,13 @@ Paths are under `packages/pipeline/src/` unless they start with `packages/` or a
 
 **Acceptance criteria:**
 
-- [ ] A change with only documentation or excluded files ends as `skipped`, and no check, finder or verifier is called (SC 12)
-- [ ] A change touching a high-risk path gets depth `deep`; other reviewable changes get `standard` (SC 13)
-- [ ] The triage decision and its reason are written to the trace
+- [x] A change with only documentation or excluded files ends as `skipped`, and no check, finder or verifier is called (SC 12)
+- [x] A change touching a high-risk path gets depth `deep`; other reviewable changes get `standard` (SC 13)
+- [x] The triage decision and its reason are written to the trace
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm vitest run packages/pipeline/src/triage packages/pipeline/src/review.test.ts`
+- [x] Tests pass: `pnpm vitest run packages/pipeline/src/triage packages/pipeline/src/review.test.ts`
 
 **Dependencies:** Tasks 7, 5
 
@@ -383,13 +383,13 @@ Paths are under `packages/pipeline/src/` unless they start with `packages/` or a
 
 **Acceptance criteria:**
 
-- [ ] Checks run before finders; finders run in parallel and receive the stage context
-- [ ] A finder that throws or passes its deadline is recorded in the trace and the run is marked `partial` (SC 15)
-- [ ] When the abort signal fires, no new stage starts and the run returns what it has as `partial` (SC 16)
+- [x] Checks run before finders; finders run in parallel and receive the stage context
+- [x] A finder that throws or passes its deadline is recorded in the trace and the run is marked `partial` (SC 15)
+- [x] When the abort signal fires, no new stage starts and the run returns what it has as `partial` (SC 16)
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm vitest run packages/pipeline/src/run-stages.test.ts`
+- [x] Tests pass: `pnpm vitest run packages/pipeline/src/run-stages.test.ts`
 
 **Dependencies:** Tasks 5, 10
 
@@ -403,14 +403,14 @@ Paths are under `packages/pipeline/src/` unless they start with `packages/` or a
 
 **Acceptance criteria:**
 
-- [ ] Verifier verdicts reach the gate; a verifier that fails leaves candidates unverified and the run `partial`
-- [ ] `RunResult.snapshots` holds candidates, candidates after the verifier, and findings after the gate
-- [ ] Usage records returned by stages are summed into the run report by tier
-- [ ] Validation, location and pre-existing checks run before the verifier is called, so it never sees a candidate that will be dropped (SC 43)
+- [x] Verifier verdicts reach the gate; a verifier that fails leaves candidates unverified and the run `partial`
+- [x] `RunResult.snapshots` holds candidates, candidates after the verifier, and findings after the gate
+- [x] Usage records returned by stages are summed into the run report by tier
+- [x] Validation, location and pre-existing checks run before the verifier is called, so it never sees a candidate that will be dropped (SC 43)
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm vitest run packages/pipeline/src/review.test.ts`
+- [x] Tests pass: `pnpm vitest run packages/pipeline/src/review.test.ts`
 
 **Dependencies:** Tasks 14, 16
 
@@ -424,14 +424,14 @@ Paths are under `packages/pipeline/src/` unless they start with `packages/` or a
 
 **Acceptance criteria:**
 
-- [ ] Each format in SC 17 is detected on an added line and reported with `deterministic-check` verification
-- [ ] The same string on a removed or unchanged line, and documented placeholder forms, are not reported (SC 18)
-- [ ] No finding contains a full secret: text shows a prefix and a mask (SC 19)
+- [x] Each format in SC 17 is detected on an added line and reported with `deterministic-check` verification
+- [x] The same string on a removed or unchanged line, and documented placeholder forms, are not reported (SC 18)
+- [x] No finding contains a full secret: text shows a prefix and a mask (SC 19)
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm vitest run packages/pipeline/src/checks`
-- [ ] Manual check: no complete key-shaped string appears in any committed file
+- [x] Tests pass: `pnpm vitest run packages/pipeline/src/checks`
+- [x] Manual check: no complete key-shaped string appears in any committed file
 
 **Dependencies:** Tasks 6, 16
 
@@ -441,10 +441,10 @@ Paths are under `packages/pipeline/src/` unless they start with `packages/` or a
 
 ## Checkpoint D: stub agents end to end
 
-- [ ] All tests pass
-- [ ] With stub stages: more than five candidates yield five findings; a refuted candidate is absent; a throwing finder yields `partial`
-- [ ] A fixture change that adds a key-shaped string yields one masked finding with default stages
-- [ ] Backup archive sent, or commits pushed
+- [x] All tests pass
+- [x] With stub stages: more than five candidates yield five findings; a refuted candidate is absent; a throwing finder yields `partial`
+- [x] A fixture change that adds a key-shaped string yields one masked finding with default stages
+- [x] Backup archive sent, or commits pushed
 
 ---
 
