@@ -243,21 +243,22 @@ export function createReview(deps: ReviewDeps): Review {
       data: { depth, reason: decision.reason || "no reason given" },
     });
 
-    if (depth === "skip") {
-      // Files left out by the size limit were never looked at, so "nothing to
-      // review" would be untrue for them.
-      return partialReasons.length > 0
-        ? finish("partial", partialReasons)
-        : finish("skipped", [decision.reason]);
-    }
-
-    const stageContext: StageContext = { ...context, depth };
+    // A skip means nothing here is worth a model call. The deterministic
+    // checks still run: they cost milliseconds, and a key pasted into a README
+    // is as leaked as one pasted into code.
+    const skip = decision.depth === "skip";
+    const stageContext: StageContext = {
+      ...context,
+      depth: decision.depth === "skip" ? "standard" : decision.depth,
+    };
+    const toRun = skip ? { checks: stages.checks, finders: [] } : stages;
+    const verifier = skip ? null : stages.verifier;
     const stageDeps = {
       now: deps.now,
       stageTimeoutMs: options.stageTimeoutMs ?? DEFAULT_STAGE_TIMEOUT_MS,
     };
 
-    const proposed = await runChecksAndFinders(stages, stageContext, stageDeps);
+    const proposed = await runChecksAndFinders(toRun, stageContext, stageDeps);
     stageReports.push(...proposed.reports);
     usage.push(...proposed.usage);
     partialReasons.push(...proposed.failures);
@@ -293,8 +294,8 @@ export function createReview(deps: ReviewDeps): Review {
       .map((item) => item.candidate)
       .filter((candidate) => candidate.origin === "finder");
     let verdicts: VerifierVerdict[] = [];
-    if (stages.verifier && toVerify.length > 0) {
-      const ruled = await runVerifier(stages.verifier, toVerify, stageContext, stageDeps);
+    if (verifier && toVerify.length > 0) {
+      const ruled = await runVerifier(verifier, toVerify, stageContext, stageDeps);
       stageReports.push(ruled.report);
       usage.push(...ruled.usage);
       if (ruled.failure) partialReasons.push(ruled.failure);
@@ -307,7 +308,12 @@ export function createReview(deps: ReviewDeps): Review {
     findings = decided.findings;
     record(decided.decisions);
 
-    return partialReasons.length > 0 ? finish("partial", partialReasons) : finish("complete", []);
+    // Files left out by the size limit were never looked at, and a failed
+    // stage never answered: neither may read as a clean result.
+    if (partialReasons.length > 0) return finish("partial", partialReasons);
+    // "Nothing to review" would be untrue of a change a check found fault with.
+    if (skip && findings.length === 0) return finish("skipped", [decision.reason]);
+    return finish("complete", []);
   };
 }
 

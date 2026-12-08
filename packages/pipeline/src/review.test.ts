@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { RunResult, TraceEvent, type UsageRecord } from "@bugbunny/shared";
 import { afterEach, describe, expect, it } from "vitest";
 import { createReview, review } from "./review.ts";
+import { fakeSecret } from "./testing/fake-secrets.ts";
 import { createFixtureRepo, type FixtureRepo } from "./testing/fixture-repo.ts";
 import {
   failingFinder,
@@ -126,7 +127,7 @@ describe("review", () => {
     expect(result.verdictMarkdown).toContain("b.ts");
   });
 
-  it("skips a change that is only documentation, and calls no stage at all", async () => {
+  it("skips a change that is only documentation: the checks run, no finder or verifier does", async () => {
     const repo = await fixture([
       { files: { "README.md": "# one\n" } },
       { files: { "README.md": "# two\n", "docs/guide.md": "guide\n" } },
@@ -164,7 +165,10 @@ describe("review", () => {
       },
     );
 
-    expect(called).toEqual([]);
+    // Checks cost almost nothing and a key can be pasted into a README, so
+    // they run on every change. Anything that would cost a model call does not.
+    expect(called).toEqual(["check"]);
+    expect(result.report.stages.map((stage) => stage.name)).toEqual(["check:spy"]);
     expect(result.status).toBe("skipped");
     expect(result.report.depth).toBe("skip");
     expect(result.verdictMarkdown).toContain("Nothing to review");
@@ -172,6 +176,55 @@ describe("review", () => {
       depth: "skip",
       reason: "only documentation or excluded files changed",
     });
+  });
+
+  it("does not call a change skipped when a check found something in it", async () => {
+    const repo = await fixture([
+      { files: { "README.md": "# one\n" } },
+      { files: { "README.md": `# one\n\n    export TOKEN=${fakeSecret.githubToken()}\n` } },
+    ]);
+    const finder = stubFinder("logic", []);
+    let finderRan = false;
+    finder.find = async () => {
+      finderRan = true;
+      return { candidates: [] };
+    };
+
+    const result = await deterministicReview()(
+      { repoPath: repo.path, base: "HEAD~1", head: "HEAD" },
+      { finders: [finder] },
+    );
+
+    expect(finderRan).toBe(false);
+    expect(result.report.depth).toBe("skip");
+    expect(result.status).toBe("complete");
+    expect(result.findings.map((finding) => finding.category)).toEqual(["secret/github-token"]);
+    expect(result.verdictMarkdown).not.toContain("Nothing to review");
+    expect(result.verdictMarkdown).not.toContain("All clear");
+  });
+
+  it("marks a skipped change partial when a check failed on it", async () => {
+    const repo = await fixture([
+      { files: { "README.md": "# one\n" } },
+      { files: { "README.md": "# two\n" } },
+    ]);
+
+    const result = await deterministicReview()(
+      { repoPath: repo.path, base: "HEAD~1", head: "HEAD" },
+      {
+        checks: [
+          {
+            name: "broken",
+            run: async () => {
+              throw new Error("pattern table is empty");
+            },
+          },
+        ],
+      },
+    );
+
+    expect(result.status).toBe("partial");
+    expect(result.report.partialReasons).toEqual(["check:broken failed: pattern table is empty"]);
   });
 
   it.each([

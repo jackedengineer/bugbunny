@@ -1,6 +1,6 @@
 # Spec: review-pipeline — V1
 
-**Status:** approved by the owner on 2026-11-24, amended with the owner's approval on 2026-12-07 (pre-existing check, result line) · **Module id:** `review-pipeline` · **Depends on:** nothing
+**Status:** approved by the owner on 2026-11-24, amended with the owner's approval on 2026-12-07 (pre-existing check, result line) and 2026-12-08 (checks run on a skipped change) · **Module id:** `review-pipeline` · **Depends on:** nothing
 
 ## Assumptions
 
@@ -294,7 +294,7 @@ Each is a test or a measurable check.
 
 **Stages and triage**
 
-12. With default stages, a change touching only documentation or excluded files ends as `skipped` with no check, finder or verifier call.
+12. With default stages, a change touching only documentation or excluded files is given depth `skip`: no finder or verifier is called. Deterministic checks still run. The run ends as `skipped` unless a check reported a finding, in which case it ends as `complete` with that finding. (Amended 2026-12-08: checks used to be skipped too, which let a key pasted into a README through.)
 13. A change touching a high-risk path is given depth `deep`; anything else reviewable is `standard`.
 14. A candidate that fails the `Candidate` schema is dropped and counted. The run continues.
 15. A finder that throws or exceeds its deadline does not fail the run. The run is marked `partial` and the trace records the error.
@@ -359,7 +359,7 @@ Each is a test or a measurable check.
 - **A repository configuration file.** V1 takes options from the caller. A config file must be read from the base side and needs its own design. Its trust anchor cannot be branch protection, which solo repositories rarely have.
 - **Suppression by similarity to past dismissals.** V1 matches exact fingerprints and categories from a JSON file. Embeddings come with the hosted store.
 - **Dropping cleanup-only findings by default** (style, formatting, anything CI enforces), through a default list of category areas in the gate configuration. Parked from the same source.
-- **Secret scan beyond reviewable code.** The scan reads the added lines the change set loads. It therefore does not see excluded files (lockfiles, generated or vendored code), files left out by the size limit, or a change that triage skips: criterion 12 says a documentation-only change runs no check, so a key pasted into a README in a docs-only pull request is missed. Found while building Task 18. Closing it means amending criterion 12 so that deterministic checks still run on a skipped change, and loading added lines for excluded files.
+- **Secret scan of files whose lines are not loaded.** The scan reads the added lines the change set loads. It does not see excluded files (lockfiles, generated or vendored code) or files left out by the size limit. Found while building Task 18. Closing it means loading added lines for those files without handing them to the finders.
 - **Windows.** Path handling is POSIX only.
 - **Other version control systems.**
 
