@@ -3,7 +3,7 @@
 A code reviewer and a QA agent that share one verdict per pull request, built for solo developers and teams under ten.
 The reviewer proposes what might be broken; the QA agent runs the app and proves it; only verified findings reach the developer.
 
-**Status:** building `review-pipeline`. Phases 1 to 5 of 6 are done (tasks 1 to 22). The `review` command works end to end: it computes the change, decides how hard to look, runs checks, finders and a verifier in isolation, filters what they propose through the noise gate, and prints one verdict with a machine-readable last line. It ships one check of its own, a scan for committed keys. Finders and the verifier are stubs until `review-agents`, so today the only findings are leaked keys. Next is Phase 6: a coverage floor in CI, a benchmark, and close-out.
+**Status:** the first module, `review-pipeline`, is built and waiting for the owner's review. The `review` command works end to end: it computes the change, decides how hard to look, runs checks, finders and a verifier in isolation, filters what they propose through the noise gate, and prints one verdict with a machine-readable last line. All 43 success criteria are mapped to tests in [`packages/pipeline/README.md`](packages/pipeline/README.md), and it has been run over 416 real commits of three repositories ([experiment 001](docs/experiments/001-pipeline-on-real-repos.md)). Finders and the verifier are stubs until `review-agents`, so today the only findings are leaked keys. Next, after review: the specs for `model-layer` and `eval-harness`.
 
 ## How this project is run
 

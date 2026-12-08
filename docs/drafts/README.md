@@ -2,4 +2,13 @@
 
 Material written before the project's spec-driven-development skill was available. Nothing here is approved.
 
-`reviewer-core/` holds draft requirements, a design and a task list for the first milestone. The capability map is approved. This content is being split across the module specs (`spec/SPEC-model-layer.md`, `spec/SPEC-review-pipeline.md`, `spec/SPEC-eval-harness.md`, `spec/SPEC-review-agents.md`) in the skill's template. The design and task drafts feed each module's plan and task list after its spec is approved. This folder is deleted when that is done.
+`reviewer-core/` holds draft requirements, a design and a task list for the first milestone. It is being absorbed module by module: each module's spec takes what it needs, and what a finished module built is removed from the drafts.
+
+| Module            | State                                                             |
+| ----------------- | ----------------------------------------------------------------- |
+| `review-pipeline` | Built. Its material was removed from the drafts on 2026-12-08     |
+| `model-layer`     | Not specified yet. Draws on R7.3, R8 and the model interfaces     |
+| `eval-harness`    | Not specified yet. Draws on R10, R12.2, R12.3 and the eval design |
+| `review-agents`   | Not specified yet. Draws on R4, R5, R9.3, R9.4, R11.1 and T16 on  |
+
+This folder is deleted when the last of these is specified.

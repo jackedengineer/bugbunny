@@ -40,6 +40,15 @@ describe("overLimit", () => {
     expect(overLimit(files, { ...roomy, maxFiles: 1 })).toEqual(["a.ts", "pages/api/users.ts"]);
   });
 
+  it("takes code before documentation, whatever their paths", () => {
+    // Found on this repository's own history: a batch of Markdown files sorted
+    // first by path and used up the budget, and the code was left out.
+    const files = [file("docs/guide.md", 300), file("docs/notes.md", 300), file("src/z.ts", 300)];
+
+    expect(overLimit(files, { ...roomy, maxChangedLines: 700 })).toEqual(["docs/notes.md"]);
+    expect(overLimit(files, { ...roomy, maxFiles: 1 })).toEqual(["docs/guide.md", "docs/notes.md"]);
+  });
+
   it("skips a file that does not fit the line budget and keeps smaller ones after it", () => {
     const files = [file("a.ts", 900), file("b.ts", 500), file("c.ts", 100)];
 

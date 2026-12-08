@@ -549,14 +549,14 @@ Paths are under `packages/pipeline/src/` unless they start with `packages/` or a
 
 **Acceptance criteria:**
 
-- [ ] CI fails if line coverage in `gate/`, `runtime/`, `diff/` or `render/` drops below 90% (SC 38)
-- [ ] An integration test answers, from the trace file alone, why one candidate was posted and why another was dropped (SC 34)
-- [ ] Every success criterion in the spec is mapped to a named test in a short table in the package README
+- [x] CI fails if line coverage in `gate/`, `runtime/`, `diff/` or `render/` drops below 90% (SC 38)
+- [x] An integration test answers, from the trace file alone, why one candidate was posted and why another was dropped (SC 34)
+- [x] Every success criterion in the spec is mapped to a named test in a short table in the package README
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm vitest run --coverage packages/pipeline`
-- [ ] Manual check: lower a threshold locally and confirm the command fails
+- [x] Tests pass: `pnpm vitest run --coverage packages/pipeline`
+- [x] Manual check: lower a threshold locally and confirm the command fails
 
 **Dependencies:** Task 22
 
@@ -570,14 +570,14 @@ Paths are under `packages/pipeline/src/` unless they start with `packages/` or a
 
 **Acceptance criteria:**
 
-- [ ] A benchmark test processes a 150-file change with stub stages in under 5 seconds, or the target is revised with the measured figure and a reason (SC 39)
-- [ ] The command is run on real changes in this repository and two public repositories; results and any defects found are written to an experiment entry
-- [ ] Defects found are fixed or listed as follow-up tasks
+- [x] A benchmark test processes a 150-file change with stub stages in under 5 seconds, or the target is revised with the measured figure and a reason (SC 39)
+- [x] The command is run on real changes in this repository and two public repositories; results and any defects found are written to an experiment entry
+- [x] Defects found are fixed or listed as follow-up tasks
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm vitest run packages/pipeline/src/bench.test.ts`
-- [ ] Manual check: the experiment entry exists with the three runs
+- [x] Tests pass: `pnpm vitest run packages/pipeline/src/bench.test.ts`
+- [x] Manual check: the experiment entry exists with the three runs
 
 **Dependencies:** Task 23
 
@@ -591,13 +591,13 @@ Paths are under `packages/pipeline/src/` unless they start with `packages/` or a
 
 **Acceptance criteria:**
 
-- [ ] The spec is updated for anything that changed during the build
-- [ ] The root README status and layout are current
-- [ ] Draft material that this module absorbed is removed from `docs/drafts/`
+- [x] The spec is updated for anything that changed during the build
+- [x] The root README status and layout are current
+- [x] Draft material that this module absorbed is removed from `docs/drafts/`
 
 **Verification:**
 
-- [ ] Manual check: every link in the README and the spec resolves
+- [x] Manual check: every link in the README and the spec resolves
 
 **Dependencies:** Task 24
 
@@ -607,6 +607,6 @@ Paths are under `packages/pipeline/src/` unless they start with `packages/` or a
 
 ## Checkpoint: Complete (owner review)
 
-- [ ] All 39 success criteria pass
+- [x] All 43 success criteria pass (39 in the approved spec, 4 added on 2026-12-07)
 - [ ] Lint, typecheck, tests and the coverage floor pass in CI
 - [ ] **Owner reviews the module** before the next module spec is written

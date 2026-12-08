@@ -12,6 +12,7 @@
     "format": "biome check --write .",
     "typecheck": "pnpm -r typecheck",
     "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
     "bugbunny": "node packages/pipeline/src/cli.ts"
   },
   "devDependencies": {

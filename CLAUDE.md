@@ -19,7 +19,7 @@ pnpm lint          # check
 pnpm format        # fix
 pnpm typecheck
 pnpm test          # all tests; no network, no model calls
-pnpm vitest run --coverage packages/pipeline
+pnpm test:coverage # what CI runs: all tests, with the coverage floors
 node packages/pipeline/src/cli.ts review --repo . --base main --head HEAD
 ```
 
