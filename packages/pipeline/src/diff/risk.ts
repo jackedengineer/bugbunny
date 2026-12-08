@@ -111,8 +111,13 @@ const RULES: RiskRule[] = [
 
 const PROSE = /\.(md|mdx|txt|rst)$/;
 
+/** Documentation and other prose: never risky code, and nothing for a code reviewer to do. */
+export function isProse(path: string): boolean {
+  return PROSE.test(path);
+}
+
 export function riskTagsFor(path: string): RiskTag[] {
-  if (PROSE.test(path)) return [];
+  if (isProse(path)) return [];
   const words = new Set(path.toLowerCase().split(/[^a-z0-9]+/));
   return RULES.filter(
     (rule) =>

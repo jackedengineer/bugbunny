@@ -363,13 +363,13 @@ Paths are under `packages/pipeline/src/` unless they start with `packages/` or a
 
 **Acceptance criteria:**
 
-- [ ] A change with only documentation or excluded files ends as `skipped`, and no check, finder or verifier is called (SC 12)
-- [ ] A change touching a high-risk path gets depth `deep`; other reviewable changes get `standard` (SC 13)
-- [ ] The triage decision and its reason are written to the trace
+- [x] A change with only documentation or excluded files ends as `skipped`, and no check, finder or verifier is called (SC 12)
+- [x] A change touching a high-risk path gets depth `deep`; other reviewable changes get `standard` (SC 13)
+- [x] The triage decision and its reason are written to the trace
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm vitest run packages/pipeline/src/triage packages/pipeline/src/review.test.ts`
+- [x] Tests pass: `pnpm vitest run packages/pipeline/src/triage packages/pipeline/src/review.test.ts`
 
 **Dependencies:** Tasks 7, 5
 

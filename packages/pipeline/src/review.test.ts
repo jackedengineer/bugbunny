@@ -14,7 +14,7 @@ afterEach(async () => {
   await Promise.all(repos.splice(0).map((repo) => repo.cleanup()));
 });
 
-const twoCommits = [{ files: { "a.txt": "one\n" } }, { files: { "a.txt": "two\n" } }];
+const twoCommits = [{ files: { "a.ts": "one\n" } }, { files: { "a.ts": "two\n" } }];
 
 function deterministicReview(events: TraceEvent[] = []) {
   let tick = 0;
@@ -39,9 +39,9 @@ describe("review", () => {
 
   it("reports the commits it resolved and where the change started from", async () => {
     const repo = await fixture([
-      { files: { "base.txt": "base\n" } },
-      { branch: "feature", files: { "feature.txt": "f\n" } },
-      { branch: "main", files: { "main.txt": "m\n" } },
+      { files: { "base.ts": "base\n" } },
+      { branch: "feature", files: { "feature.ts": "f\n" } },
+      { branch: "main", files: { "main.ts": "m\n" } },
     ]);
     const [fork, feature, main] = repo.shas;
 
@@ -54,9 +54,9 @@ describe("review", () => {
 
   it("counts the files changed between the merge base and the head", async () => {
     const repo = await fixture([
-      { files: { "base.txt": "base\n" } },
-      { branch: "feature", files: { "feature.txt": "f\n", "other.txt": "o\n" } },
-      { branch: "main", files: { "main-only.txt": "m\n" } },
+      { files: { "base.ts": "base\n" } },
+      { branch: "feature", files: { "feature.ts": "f\n", "other.ts": "o\n" } },
+      { branch: "main", files: { "main-only.ts": "m\n" } },
     ]);
     const events: TraceEvent[] = [];
 
@@ -76,7 +76,7 @@ describe("review", () => {
 
   it("lists excluded files in the report with the reason, and does not count them as reviewed", async () => {
     const repo = await fixture([
-      { files: { "seed.txt": "seed\n" } },
+      { files: { "seed.ts": "seed\n" } },
       { files: { "src/a.ts": "a\n", "pnpm-lock.yaml": "lockfileVersion: 9\n" } },
     ]);
     const events: TraceEvent[] = [];
@@ -99,7 +99,7 @@ describe("review", () => {
 
   it("marks the run partial and names the files left out when the change is over the limit", async () => {
     const repo = await fixture([
-      { files: { "seed.txt": "seed\n" } },
+      { files: { "seed.ts": "seed\n" } },
       { files: { "a.ts": "a\n", "b.ts": "b\n", "src/auth/login.ts": "login\n" } },
     ]);
 
@@ -115,6 +115,102 @@ describe("review", () => {
     expect(result.verdictMarkdown).not.toContain("All clear");
     expect(result.verdictMarkdown).toContain("a.ts");
     expect(result.verdictMarkdown).toContain("b.ts");
+  });
+
+  it("skips a change that is only documentation, and calls no stage at all", async () => {
+    const repo = await fixture([
+      { files: { "README.md": "# one\n" } },
+      { files: { "README.md": "# two\n", "docs/guide.md": "guide\n" } },
+    ]);
+    const called: string[] = [];
+    const events: TraceEvent[] = [];
+
+    const result = await deterministicReview(events)(
+      { repoPath: repo.path, base: "HEAD~1", head: "HEAD" },
+      {
+        checks: [
+          {
+            name: "spy",
+            run: async () => {
+              called.push("check");
+              return { candidates: [] };
+            },
+          },
+        ],
+        finders: [
+          {
+            name: "spy",
+            find: async () => {
+              called.push("finder");
+              return { candidates: [] };
+            },
+          },
+        ],
+        verifier: {
+          verify: async () => {
+            called.push("verifier");
+            return { verdicts: [] };
+          },
+        },
+      },
+    );
+
+    expect(called).toEqual([]);
+    expect(result.status).toBe("skipped");
+    expect(result.report.depth).toBe("skip");
+    expect(result.verdictMarkdown).toContain("Nothing to review");
+    expect(events.find((event) => event.type === "triage.decided")?.data).toEqual({
+      depth: "skip",
+      reason: "only documentation or excluded files changed",
+    });
+  });
+
+  it.each([
+    ["ordinary code", "standard", "src/components/Button.tsx"],
+    ["a high-risk path", "deep", "src/auth/login.ts"],
+  ])("records %s as needing a %s review", async (_label, depth, path) => {
+    const repo = await fixture([{ files: { "seed.ts": "seed\n" } }, { files: { [path]: "x\n" } }]);
+
+    const { report } = await deterministicReview()({
+      repoPath: repo.path,
+      base: "HEAD~1",
+      head: "HEAD",
+    });
+
+    expect(report.depth).toBe(depth);
+  });
+
+  it("uses a triage stage supplied by the caller", async () => {
+    const repo = await fixture(twoCommits);
+
+    const { report } = await deterministicReview()(
+      { repoPath: repo.path, base: "HEAD~1", head: "HEAD" },
+      { triage: { decide: async () => ({ depth: "deep", reason: "the caller said so" }) } },
+    );
+
+    expect(report.depth).toBe("deep");
+  });
+
+  it("falls back to the rules when a supplied triage stage throws", async () => {
+    const repo = await fixture(twoCommits);
+    const events: TraceEvent[] = [];
+
+    const { report } = await deterministicReview(events)(
+      { repoPath: repo.path, base: "HEAD~1", head: "HEAD" },
+      {
+        triage: {
+          decide: async () => {
+            throw new Error("triage model unavailable");
+          },
+        },
+      },
+    );
+
+    expect(report.depth).toBe("standard");
+    expect(events.find((event) => event.type === "error")?.data).toMatchObject({
+      stage: "triage",
+      message: "triage model unavailable",
+    });
   });
 
   it("takes its run id and timestamps from the injected dependencies", async () => {
@@ -141,9 +237,10 @@ describe("review", () => {
       "run.started",
       "refs.resolved",
       "diff.computed",
+      "triage.decided",
       "run.finished",
     ]);
-    expect(events.map((event) => event.seq)).toEqual([0, 1, 2, 3]);
+    expect(events.map((event) => event.seq)).toEqual([0, 1, 2, 3, 4]);
     expect(events.every((event) => TraceEvent.safeParse(event).success)).toBe(true);
   });
 

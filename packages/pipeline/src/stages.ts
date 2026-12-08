@@ -1,4 +1,6 @@
 import type { Candidate, UsageRecord, VerifierVerdict } from "@bugbunny/shared";
+import type { ChangeSet } from "./diff/change-set.ts";
+import type { Runtime } from "./runtime/types.ts";
 import type { TraceWriter } from "./trace/writer.ts";
 
 /**
@@ -6,16 +8,25 @@ import type { TraceWriter } from "./trace/writer.ts";
  * supplied; `review-agents` provides model-driven finders and a verifier.
  */
 
-/** What every stage is given. Stages must stop when `signal` fires. */
-export interface StageContext {
+export type Depth = "skip" | "standard" | "deep";
+
+/** What triage is given: everything a stage gets, except the depth it is about to decide. */
+export interface TriageContext {
+  /** Read-only access to the repository at the commit under review. */
+  runtime: Runtime;
+  changeSet: ChangeSet;
   trace: TraceWriter;
+  /** Stages must stop when this fires. */
   signal: AbortSignal;
 }
 
-export type Depth = "skip" | "standard" | "deep";
+/** What every check, finder and verifier is given. */
+export interface StageContext extends TriageContext {
+  depth: Exclude<Depth, "skip">;
+}
 
 export interface TriageStage {
-  decide(ctx: StageContext): Promise<{ depth: Depth; reason: string }>;
+  decide(ctx: TriageContext): Promise<{ depth: Depth; reason: string }>;
 }
 
 /** A deterministic check. Its findings need no verifier. */

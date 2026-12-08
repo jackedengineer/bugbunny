@@ -81,7 +81,7 @@ contracts (shared)
 
 ### Phase 4: Stages
 
-- [ ] Task 15: Triage rules and the skip path
+- [x] Task 15: Triage rules and the skip path
 - [ ] Task 16: Running checks and finders with isolation
 - [ ] Task 17: Verifier wiring, snapshots and usage
 - [ ] Task 18: Secret scan

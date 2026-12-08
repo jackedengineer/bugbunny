@@ -106,7 +106,11 @@ These are the contracts other modules depend on. Changing one after approval is 
 
 ```ts
 // The only public entry point. Stages default to the deterministic set.
-export function review(input: ReviewInput, stages?: Partial<Stages>): Promise<RunResult>;
+export function review(
+  input: ReviewInput,
+  stages?: Partial<Stages>,
+  options?: { signal?: AbortSignal }, // lets the caller stop a run, for example on a newer push
+): Promise<RunResult>;
 
 export interface ReviewInput {
   repoPath: string;

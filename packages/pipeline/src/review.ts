@@ -11,8 +11,10 @@ import {
 } from "@bugbunny/shared";
 import { computeChangeSet } from "./diff/compute.ts";
 import { mergeBase, resolveCommit } from "./git/refs.ts";
-import type { Stages } from "./stages.ts";
+import { createGitRuntime } from "./runtime/git-runtime.ts";
+import type { Depth, Stages } from "./stages.ts";
 import { createTraceWriter } from "./trace/writer.ts";
+import { ruleBasedTriage, triageByRules } from "./triage/rules.ts";
 
 export type {
   Check,
@@ -20,6 +22,7 @@ export type {
   Finder,
   StageContext,
   Stages,
+  TriageContext,
   TriageStage,
   Verifier,
 } from "./stages.ts";
@@ -31,10 +34,25 @@ export interface ReviewDeps {
   onEvent?: (event: TraceEvent) => void;
 }
 
-export type Review = (input: ReviewInput, stages?: Partial<Stages>) => Promise<RunResult>;
+export interface ReviewOptions {
+  /** Fires when the caller wants the run to stop, for example on a newer push. */
+  signal?: AbortSignal;
+}
+
+export type Review = (
+  input: ReviewInput,
+  stages?: Partial<Stages>,
+  options?: ReviewOptions,
+) => Promise<RunResult>;
+
+const DEPTHS: readonly Depth[] = ["skip", "standard", "deep"];
 
 function emptyTally(): Record<GateStep, number> {
   return Object.fromEntries(GATE_STEPS.map((step) => [step, 0])) as Record<GateStep, number>;
+}
+
+function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
 }
 
 /**
@@ -42,8 +60,16 @@ function emptyTally(): Record<GateStep, number> {
  * clock and run id; everyone else uses the exported `review`.
  */
 export function createReview(deps: ReviewDeps): Review {
-  return async (rawInput, _stages = {}) => {
+  return async (rawInput, givenStages = {}, options = {}) => {
     const input = ReviewInput.parse(rawInput);
+    const stages: Stages = {
+      triage: ruleBasedTriage,
+      checks: [],
+      finders: [],
+      verifier: null,
+      ...givenStages,
+    };
+    const signal = options.signal ?? new AbortController().signal;
     const runId = deps.newRunId();
     const startedAt = deps.now().toISOString();
     const trace = createTraceWriter({
@@ -58,15 +84,21 @@ export function createReview(deps: ReviewDeps): Review {
       mergeBase: null,
     };
 
+    let depth: Depth | null = null;
     let filesReviewed = 0;
     let filesExcluded: RunReport["files"]["excluded"] = [];
     let filesNotReviewed: string[] = [];
 
-    function finish(status: RunStatus, partialReasons: string[]): RunResult {
+    /** `reasons` says why the run is not complete, or for a skip, why there was nothing to do. */
+    function finish(status: RunStatus, reasons: string[]): RunResult {
       trace.emit({ type: "run.finished", data: { status, findings: 0, heldBack: 0 } });
       // A run that did not complete must never read as a clean bill of health.
       const verdictMarkdown =
-        status === "complete" ? "All clear" : `Review incomplete: ${partialReasons.join("; ")}`;
+        status === "complete"
+          ? "All clear"
+          : status === "skipped"
+            ? `Nothing to review: ${reasons.join("; ")}`
+            : `Review incomplete: ${reasons.join("; ")}`;
       return RunResult.parse({
         runId,
         status,
@@ -79,7 +111,7 @@ export function createReview(deps: ReviewDeps): Review {
           startedAt,
           finishedAt: deps.now().toISOString(),
           ...refs,
-          depth: null,
+          depth,
           stages: [],
           files: {
             reviewed: filesReviewed,
@@ -87,7 +119,7 @@ export function createReview(deps: ReviewDeps): Review {
             notReviewed: filesNotReviewed,
           },
           usage: [],
-          partialReasons,
+          partialReasons: status === "skipped" ? [] : reasons,
         },
         snapshots: { candidates: [], afterVerifier: [], afterGate: [] },
       });
@@ -122,7 +154,8 @@ export function createReview(deps: ReviewDeps): Review {
       Limits.parse(input.limits ?? {}),
     );
     if (!diff.ok) return finish("failed", [diff.message]);
-    const { files } = diff.changeSet;
+    const { changeSet } = diff;
+    const { files } = changeSet;
     filesExcluded = files.flatMap((file) =>
       file.exclusion ? [{ path: file.path, reason: file.exclusion }] : [],
     );
@@ -137,13 +170,45 @@ export function createReview(deps: ReviewDeps): Review {
         notReviewed: filesNotReviewed.length,
       },
     });
+    const partialReasons =
+      filesNotReviewed.length > 0
+        ? [`the change is over the size limit; not reviewed: ${filesNotReviewed.join(", ")}`]
+        : [];
 
-    if (filesNotReviewed.length > 0) {
-      return finish("partial", [
-        `the change is over the size limit; not reviewed: ${filesNotReviewed.join(", ")}`,
-      ]);
+    const runtime = createGitRuntime({
+      repoPath: input.repoPath,
+      headSha: head.sha,
+      baseSha: fork.sha,
+    });
+    const context = { runtime, changeSet, trace, signal };
+
+    // Triage decides whether anything expensive runs at all. If a supplied
+    // stage fails or answers nonsense, the path rules decide instead.
+    let decision: { depth: Depth; reason: string };
+    try {
+      decision = await stages.triage.decide(context);
+      if (!DEPTHS.includes(decision.depth)) {
+        throw new Error(`triage returned an unknown depth: ${String(decision.depth)}`);
+      }
+    } catch (error) {
+      trace.emit({ type: "error", data: { stage: "triage", message: messageOf(error) } });
+      decision = triageByRules(changeSet);
     }
-    return finish("complete", []);
+    depth = decision.depth;
+    trace.emit({
+      type: "triage.decided",
+      data: { depth, reason: decision.reason || "no reason given" },
+    });
+
+    if (depth === "skip") {
+      // Files left out by the size limit were never looked at, so "nothing to
+      // review" would be untrue for them.
+      return partialReasons.length > 0
+        ? finish("partial", partialReasons)
+        : finish("skipped", [decision.reason]);
+    }
+
+    return partialReasons.length > 0 ? finish("partial", partialReasons) : finish("complete", []);
   };
 }
 
