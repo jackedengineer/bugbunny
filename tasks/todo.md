@@ -403,14 +403,14 @@ Paths are under `packages/pipeline/src/` unless they start with `packages/` or a
 
 **Acceptance criteria:**
 
-- [ ] Verifier verdicts reach the gate; a verifier that fails leaves candidates unverified and the run `partial`
-- [ ] `RunResult.snapshots` holds candidates, candidates after the verifier, and findings after the gate
-- [ ] Usage records returned by stages are summed into the run report by tier
-- [ ] Validation, location and pre-existing checks run before the verifier is called, so it never sees a candidate that will be dropped (SC 43)
+- [x] Verifier verdicts reach the gate; a verifier that fails leaves candidates unverified and the run `partial`
+- [x] `RunResult.snapshots` holds candidates, candidates after the verifier, and findings after the gate
+- [x] Usage records returned by stages are summed into the run report by tier
+- [x] Validation, location and pre-existing checks run before the verifier is called, so it never sees a candidate that will be dropped (SC 43)
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm vitest run packages/pipeline/src/review.test.ts`
+- [x] Tests pass: `pnpm vitest run packages/pipeline/src/review.test.ts`
 
 **Dependencies:** Tasks 14, 16
 

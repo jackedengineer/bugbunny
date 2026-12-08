@@ -109,7 +109,10 @@ These are the contracts other modules depend on. Changing one after approval is 
 export function review(
   input: ReviewInput,
   stages?: Partial<Stages>,
-  options?: { signal?: AbortSignal }, // lets the caller stop a run, for example on a newer push
+  options?: {
+    signal?: AbortSignal; // lets the caller stop a run, for example on a newer push
+    stageTimeoutMs?: number; // how long one stage may run; five minutes by default
+  },
 ): Promise<RunResult>;
 
 export interface ReviewInput {

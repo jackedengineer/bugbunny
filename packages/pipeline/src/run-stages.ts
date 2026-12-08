@@ -1,6 +1,6 @@
-import { type StageReport, UsageRecord } from "@bugbunny/shared";
+import { type Candidate, type StageReport, UsageRecord, VerifierVerdict } from "@bugbunny/shared";
 import type { StageOutput } from "./gate/validate.ts";
-import type { Check, Finder, StageContext } from "./stages.ts";
+import type { Check, Finder, StageContext, Verifier } from "./stages.ts";
 
 export interface StageRunDeps {
   now: () => Date;
@@ -32,29 +32,33 @@ type Outcome =
   | { kind: "timeout" }
   | { kind: "stopped" };
 
-interface OneStage {
+interface OneStage<P> {
   report: StageReport;
-  output?: StageOutput;
+  /** What the stage returned, when it returned something usable. */
+  payload?: P;
   usage: UsageRecord[];
   failure?: string;
 }
 
+type Read<P> = { ok: true; payload: P } | { ok: false; error: string };
+
 /**
  * Runs one stage so that nothing it does can take the run down with it: an
  * exception, a hang and a malformed return value all end as a report line.
+ * `read` decides whether the value the stage returned is usable.
  */
-async function runOne(
+async function runOne<P>(
   name: string,
-  origin: StageOutput["origin"],
   call: (ctx: StageContext) => Promise<unknown>,
+  read: (value: unknown) => Read<P>,
   ctx: StageContext,
   deps: StageRunDeps,
-): Promise<OneStage> {
+): Promise<OneStage<P>> {
   function finished(
     status: StageReport["status"],
     ms: number,
     problem?: { error?: string; failure: string },
-  ): OneStage {
+  ): OneStage<P> {
     const report: StageReport = {
       name,
       status,
@@ -112,17 +116,20 @@ async function runOne(
     return finished("failed", ms, { error, failure: `${name} failed: ${error}` });
   }
 
-  const value = outcome.value as { candidates?: unknown; usage?: unknown } | null | undefined;
-  if (!Array.isArray(value?.candidates)) {
-    const error = "returned no list of candidates";
-    return finished("failed", ms, { error, failure: `${name} failed: ${error}` });
+  const result = read(outcome.value);
+  if (!result.ok) {
+    return finished("failed", ms, {
+      error: result.error,
+      failure: `${name} failed: ${result.error}`,
+    });
   }
 
   // Usage is what the cost report is built from. A record that does not match
   // the contract is left out and the trace says so, rather than guessing.
   const usage: UsageRecord[] = [];
-  if (value.usage !== undefined) {
-    const reported: unknown[] = Array.isArray(value.usage) ? value.usage : [value.usage];
+  const reportedUsage = (outcome.value as { usage?: unknown }).usage;
+  if (reportedUsage !== undefined) {
+    const reported: unknown[] = Array.isArray(reportedUsage) ? reportedUsage : [reportedUsage];
     for (const raw of reported) {
       const parsed = UsageRecord.safeParse(raw);
       if (parsed.success) usage.push(parsed.data);
@@ -136,10 +143,16 @@ async function runOne(
     }
   }
 
-  return {
-    ...finished("ok", ms),
-    output: { source: name, origin, candidates: value.candidates },
-    usage,
+  return { ...finished("ok", ms), payload: result.payload, usage };
+}
+
+/** Reads the list a stage is expected to return under `key`. */
+function listUnder(key: "candidates" | "verdicts"): (value: unknown) => Read<unknown[]> {
+  return (value) => {
+    const list = (value as Record<string, unknown> | null | undefined)?.[key];
+    return Array.isArray(list)
+      ? { ok: true, payload: list }
+      : { ok: false, error: `returned no list of ${key}` };
   };
 }
 
@@ -157,24 +170,81 @@ export async function runChecksAndFinders(
   ctx: StageContext,
   deps: StageRunDeps,
 ): Promise<StageRun> {
-  const results: OneStage[] = [];
+  const results: Array<OneStage<unknown[]> & { origin: StageOutput["origin"] }> = [];
   for (const check of stages.checks) {
-    results.push(
-      await runOne(`check:${check.name}`, "check", (stageCtx) => check.run(stageCtx), ctx, deps),
-    );
+    const name = `check:${check.name}`;
+    const result = await runOne(name, (c) => check.run(c), listUnder("candidates"), ctx, deps);
+    results.push({ ...result, origin: "check" });
   }
-  results.push(
-    ...(await Promise.all(
-      stages.finders.map((finder) =>
-        runOne(`finder:${finder.name}`, "finder", (stageCtx) => finder.find(stageCtx), ctx, deps),
-      ),
-    )),
+  const found = await Promise.all(
+    stages.finders.map((finder) =>
+      runOne(`finder:${finder.name}`, (c) => finder.find(c), listUnder("candidates"), ctx, deps),
+    ),
   );
+  results.push(...found.map((result) => ({ ...result, origin: "finder" as const })));
 
   return {
-    outputs: results.flatMap((result) => (result.output ? [result.output] : [])),
+    outputs: results.flatMap((result) =>
+      result.payload
+        ? [{ source: result.report.name, origin: result.origin, candidates: result.payload }]
+        : [],
+    ),
     reports: results.map((result) => result.report),
     usage: results.flatMap((result) => result.usage),
     failures: results.flatMap((result) => (result.failure ? [result.failure] : [])),
+  };
+}
+
+export interface VerifierRun {
+  report: StageReport;
+  /** Rulings that match the contract and are about a candidate that was asked about. */
+  verdicts: VerifierVerdict[];
+  usage: UsageRecord[];
+  /** Why the rulings are missing, when they are. */
+  failure?: string;
+}
+
+/**
+ * Asks the verifier about the given candidates, behind the same isolation as
+ * any other stage. A verifier that fails leaves every candidate unverified;
+ * the gate then holds them back, which is the safe direction to fail in.
+ */
+export async function runVerifier(
+  verifier: Verifier,
+  candidates: Candidate[],
+  ctx: StageContext,
+  deps: StageRunDeps,
+): Promise<VerifierRun> {
+  const name = "verifier";
+  const result = await runOne(
+    name,
+    (c) => verifier.verify(candidates, c),
+    listUnder("verdicts"),
+    ctx,
+    deps,
+  );
+
+  const asked = new Set(candidates.map((candidate) => candidate.id));
+  const verdicts: VerifierVerdict[] = [];
+  for (const raw of result.payload ?? []) {
+    const parsed = VerifierVerdict.safeParse(raw);
+    if (parsed.success && asked.has(parsed.data.candidateId)) verdicts.push(parsed.data);
+  }
+  const ignored = (result.payload?.length ?? 0) - verdicts.length;
+  if (ignored > 0) {
+    ctx.trace.emit({
+      type: "error",
+      data: {
+        stage: name,
+        message: `ignored ${ignored} ruling(s) that were malformed or about a candidate that was not asked about`,
+      },
+    });
+  }
+
+  return {
+    report: result.report,
+    verdicts,
+    usage: result.usage,
+    ...(result.failure ? { failure: result.failure } : {}),
   };
 }
