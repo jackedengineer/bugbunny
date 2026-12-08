@@ -424,14 +424,14 @@ Paths are under `packages/pipeline/src/` unless they start with `packages/` or a
 
 **Acceptance criteria:**
 
-- [ ] Each format in SC 17 is detected on an added line and reported with `deterministic-check` verification
-- [ ] The same string on a removed or unchanged line, and documented placeholder forms, are not reported (SC 18)
-- [ ] No finding contains a full secret: text shows a prefix and a mask (SC 19)
+- [x] Each format in SC 17 is detected on an added line and reported with `deterministic-check` verification
+- [x] The same string on a removed or unchanged line, and documented placeholder forms, are not reported (SC 18)
+- [x] No finding contains a full secret: text shows a prefix and a mask (SC 19)
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm vitest run packages/pipeline/src/checks`
-- [ ] Manual check: no complete key-shaped string appears in any committed file
+- [x] Tests pass: `pnpm vitest run packages/pipeline/src/checks`
+- [x] Manual check: no complete key-shaped string appears in any committed file
 
 **Dependencies:** Tasks 6, 16
 

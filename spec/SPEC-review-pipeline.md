@@ -359,6 +359,7 @@ Each is a test or a measurable check.
 - **A repository configuration file.** V1 takes options from the caller. A config file must be read from the base side and needs its own design. Its trust anchor cannot be branch protection, which solo repositories rarely have.
 - **Suppression by similarity to past dismissals.** V1 matches exact fingerprints and categories from a JSON file. Embeddings come with the hosted store.
 - **Dropping cleanup-only findings by default** (style, formatting, anything CI enforces), through a default list of category areas in the gate configuration. Parked from the same source.
+- **Secret scan beyond reviewable code.** The scan reads the added lines the change set loads. It therefore does not see excluded files (lockfiles, generated or vendored code), files left out by the size limit, or a change that triage skips: criterion 12 says a documentation-only change runs no check, so a key pasted into a README in a docs-only pull request is missed. Found while building Task 18. Closing it means amending criterion 12 so that deterministic checks still run on a skipped change, and loading added lines for excluded files.
 - **Windows.** Path handling is POSIX only.
 - **Other version control systems.**
 

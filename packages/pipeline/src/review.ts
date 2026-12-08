@@ -13,6 +13,7 @@ import {
   type UsageRecord,
   type VerifierVerdict,
 } from "@bugbunny/shared";
+import { secretScan } from "./checks/secret-scan.ts";
 import { computeChangeSet } from "./diff/compute.ts";
 import { gateDecide, gateIntake, tally } from "./gate/run-gate.ts";
 import { loadSuppressionStore, NO_SUPPRESSIONS } from "./gate/suppression.ts";
@@ -89,7 +90,7 @@ export function createReview(deps: ReviewDeps): Review {
     const input = ReviewInput.parse(rawInput);
     const stages: Stages = {
       triage: ruleBasedTriage,
-      checks: [],
+      checks: [secretScan],
       finders: [],
       verifier: null,
       ...givenStages,

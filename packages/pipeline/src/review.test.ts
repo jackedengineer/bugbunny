@@ -247,9 +247,12 @@ describe("review", () => {
       "refs.resolved",
       "diff.computed",
       "triage.decided",
+      // The secret scan, which runs by default.
+      "stage.started",
+      "stage.finished",
       "run.finished",
     ]);
-    expect(events.map((event) => event.seq)).toEqual([0, 1, 2, 3, 4]);
+    expect(events.map((event) => event.seq)).toEqual([0, 1, 2, 3, 4, 5, 6]);
     expect(events.every((event) => TraceEvent.safeParse(event).success)).toBe(true);
   });
 
@@ -522,6 +525,7 @@ describe("review with stages", () => {
     expect(result.verdictMarkdown).toContain("Review incomplete");
     expect(result.verdictMarkdown).not.toContain("All clear");
     expect(result.report.stages.map((stage) => [stage.name, stage.status])).toEqual([
+      ["check:secret-scan", "ok"],
       ["finder:broken", "failed"],
       ["finder:logic", "ok"],
       ["verifier", "ok"],
@@ -610,6 +614,7 @@ describe("review with stages", () => {
     }));
 
     const result = await deterministicReview(events)(input, {
+      checks: [],
       finders: [stubFinder("logic", [raw(21), raw(23), raw(2), { nonsense: true }])],
       verifier,
     });

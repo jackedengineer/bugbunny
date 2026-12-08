@@ -84,7 +84,7 @@ contracts (shared)
 - [x] Task 15: Triage rules and the skip path
 - [x] Task 16: Running checks and finders with isolation
 - [x] Task 17: Verifier wiring, snapshots and usage
-- [ ] Task 18: Secret scan
+- [x] Task 18: Secret scan
 
 ### Checkpoint D: stub agents end to end
 
