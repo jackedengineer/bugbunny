@@ -1,18 +1,21 @@
 import type { Limits } from "@bugbunny/shared";
 import type { ChangedFile } from "./change-set.ts";
-import { HIGH_RISK_TAGS } from "./risk.ts";
+import { HIGH_RISK_TAGS, isProse } from "./risk.ts";
 
 /** Lower is reviewed first. */
 function rank(file: ChangedFile): number {
   if (file.riskTags.some((tag) => HIGH_RISK_TAGS.has(tag))) return 0;
   if (file.riskTags.length > 0) return 1;
-  return 2;
+  // Documentation goes last: there is little in it for a code reviewer, and
+  // it must never use up the budget ahead of code.
+  return isProse(file.path) ? 3 : 2;
 }
 
 /**
  * Decides which files to leave out when a change is too large to review whole.
  *
- * Files are taken in risk order until either limit is reached. A file that
+ * Files are taken in risk order (high-risk paths, then API routes, then other
+ * code, then documentation) until either limit is reached. A file that
  * does not fit the remaining line budget is skipped and smaller files after it
  * are still taken, so one huge file cannot crowd out the rest.
  *
