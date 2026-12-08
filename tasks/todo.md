@@ -608,5 +608,5 @@ Paths are under `packages/pipeline/src/` unless they start with `packages/` or a
 ## Checkpoint: Complete (owner review)
 
 - [x] All 43 success criteria pass (39 in the approved spec, 4 added on 2026-12-07)
-- [ ] Lint, typecheck, tests and the coverage floor pass in CI
+- [x] Lint, typecheck, tests and the coverage floor pass in CI (run 48032429464 on `fadec23`)
 - [ ] **Owner reviews the module** before the next module spec is written
