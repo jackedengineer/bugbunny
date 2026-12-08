@@ -383,13 +383,13 @@ Paths are under `packages/pipeline/src/` unless they start with `packages/` or a
 
 **Acceptance criteria:**
 
-- [ ] Checks run before finders; finders run in parallel and receive the stage context
-- [ ] A finder that throws or passes its deadline is recorded in the trace and the run is marked `partial` (SC 15)
-- [ ] When the abort signal fires, no new stage starts and the run returns what it has as `partial` (SC 16)
+- [x] Checks run before finders; finders run in parallel and receive the stage context
+- [x] A finder that throws or passes its deadline is recorded in the trace and the run is marked `partial` (SC 15)
+- [x] When the abort signal fires, no new stage starts and the run returns what it has as `partial` (SC 16)
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm vitest run packages/pipeline/src/run-stages.test.ts`
+- [x] Tests pass: `pnpm vitest run packages/pipeline/src/run-stages.test.ts`
 
 **Dependencies:** Tasks 5, 10
 
