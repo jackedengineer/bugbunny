@@ -84,6 +84,31 @@ describe("UsageRecord", () => {
     };
     expect(UsageRecord.safeParse(usage).success).toBe(false);
   });
+
+  const record = {
+    stage: "finder:correctness",
+    tier: "mid",
+    model: "example-model",
+    calls: 1,
+    inputTokens: 1_000,
+    cachedInputTokens: 600,
+    outputTokens: 10,
+    costUsd: 0.01,
+  };
+
+  it("counts tokens written to the cache, and reads a record from before that field as none", () => {
+    expect(UsageRecord.parse(record).cacheWriteInputTokens).toBe(0);
+    expect(UsageRecord.parse({ ...record, cacheWriteInputTokens: 400 }).cacheWriteInputTokens).toBe(
+      400,
+    );
+  });
+
+  it("rejects a record whose cached parts add up to more than its input", () => {
+    // Input is everything that was sent. What was read from the cache and
+    // what was written to it are parts of that, so they cannot exceed it.
+    expect(UsageRecord.safeParse({ ...record, cacheWriteInputTokens: 401 }).success).toBe(false);
+    expect(UsageRecord.safeParse({ ...record, cachedInputTokens: 1_001 }).success).toBe(false);
+  });
 });
 
 describe("RunResult", () => {

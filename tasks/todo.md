@@ -140,13 +140,13 @@ Paths are under `packages/model/src/` unless they start with `packages/` or are 
 
 **Acceptance criteria:**
 
-- [ ] `UsageRecord` in `packages/shared` gains `cacheWriteInputTokens`, defaulting to zero; existing records still parse
-- [ ] The ledger returns one record per stage, tier and model, and the records add up to the calls recorded (SC 22)
-- [ ] `packages/pipeline` sums cache-write tokens (SC 24)
+- [x] `UsageRecord` in `packages/shared` gains `cacheWriteInputTokens`, defaulting to zero; existing records still parse
+- [x] The ledger returns one record per stage, tier and model, and the records add up to the calls recorded (SC 22)
+- [x] `packages/pipeline` sums cache-write tokens (SC 24)
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm vitest run packages/model/src/ledger.test.ts packages/shared packages/pipeline/src/review.test.ts`
+- [x] Tests pass: `pnpm vitest run packages/model/src/ledger.test.ts packages/shared packages/pipeline/src/review.test.ts`
 
 **Dependencies:** Task 3
 

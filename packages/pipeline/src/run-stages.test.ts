@@ -232,7 +232,11 @@ describe("runChecksAndFinders", () => {
       outputTokens: 50,
       costUsd: 0.01,
     };
-    const good = stubFinder("logic", [], [usage]);
+    // A finder written before cache writes were counted: its record has no such field.
+    const good = {
+      name: "logic",
+      find: async () => ({ candidates: [], usage: [usage] }),
+    } as unknown as Finder;
     const bad = {
       name: "odd",
       find: async () => ({ candidates: [], usage: [{ tokens: "many" }] }),
@@ -240,7 +244,8 @@ describe("runChecksAndFinders", () => {
 
     const run = await runChecksAndFinders({ checks: [], finders: [good, bad] }, ctx, deps);
 
-    expect(run.usage).toEqual([usage]);
+    // A record written before cache writes were counted reads as having none.
+    expect(run.usage).toEqual([{ ...usage, cacheWriteInputTokens: 0 }]);
     expect(run.reports.map((report) => report.status)).toEqual(["ok", "ok"]);
     expect(events.find((e) => e.type === "error")?.data).toEqual({
       stage: "finder:odd",

@@ -1,6 +1,12 @@
 import type { UsageRecord } from "@bugbunny/shared";
 
-const COUNTED = ["calls", "inputTokens", "cachedInputTokens", "outputTokens"] as const;
+const COUNTED = [
+  "calls",
+  "inputTokens",
+  "cachedInputTokens",
+  "cacheWriteInputTokens",
+  "outputTokens",
+] as const;
 
 /** Money is added up in whole billionths of a dollar, so the total has no floating-point dust. */
 const UNITS = 1_000_000_000;
