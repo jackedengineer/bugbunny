@@ -2,9 +2,9 @@
 
 **Status:** draft for review · **Milestone:** 1
 
-> **2026-12-08.** Everything `review-pipeline` built has been removed from this draft: it now lives in [`spec/SPEC-review-pipeline.md`](../../../spec/SPEC-review-pipeline.md) and in the code. What is left is unbuilt and feeds the specs of `model-layer`, `eval-harness` and `review-agents`.
+> **2026-12-08.** Everything `review-pipeline` built has been removed from this draft: it now lives in [`spec/SPEC-review-pipeline.md`](../../../spec/SPEC-review-pipeline.md) and in the code. What is left is unbuilt and feeds the specs of `eval-harness` and `review-agents`.
 
-Removed as built: R1, R2, R3, R6, R7.1, R7.2, R9.1, R9.2, R9.5, R11.2, R12.1. The numbering of what remains is unchanged.
+Removed as built by `review-pipeline`: R1, R2, R3, R6, R7.1, R7.2, R9.1, R9.2, R9.5, R11.2, R12.1. Removed as built by `model-layer` on 2026-12-08: R7.3 and R8, with one difference recorded in ADR-0008: a refused call is returned to the caller, not rerouted to a fallback model. The numbering of what remains is unchanged.
 
 ## Goal
 
@@ -31,18 +31,6 @@ Acceptance criteria are written so each one can become a test or an eval.
 - **R5.2** The verifier shall return `confirmed`, `refuted` or `unverified` for each candidate, with a confidence and the code it relied on.
 - **R5.3** Refuted candidates shall never be posted. They shall be kept in the run trace with the verifier's reason.
 - **R5.4** The verifier's model shall be configurable separately from the finders' model.
-
-### R7 Output
-
-- **R7.3** The system shall write a run report with, per model tier: input, cached-input and output tokens, dollars, and number of calls; plus wall time per stage.
-
-### R8 Model layer
-
-- **R8.1** All model calls shall go through one `ModelClient` interface. The first implementation uses the official Anthropic SDK.
-- **R8.2** Stable prompt prefixes (system prompt, tool definitions, repo context) shall be cached, and the run report shall show the cache-read share.
-- **R8.3** Structured results (triage, candidates, verifier verdicts) shall be obtained with schema-constrained output, not parsed from prose.
-- **R8.4** The system shall enforce a per-run dollar budget. When the budget is reached it shall stop starting new agent work, finish verifying what it has, and mark the verdict as partial.
-- **R8.5** If the model declines a request, the system shall record the refusal, apply the configured fallback, and never treat a refusal as "no findings".
 
 ### R9 Guardrails
 

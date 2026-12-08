@@ -313,6 +313,8 @@ Paths are under `packages/model/src/` unless they start with `packages/` or are 
 
 **Description:** Prove the prices, the token accounting and the cost bound against the real API, and replace the hand-written recordings with real ones.
 
+> **Blocked on a model key (2026-12-08).** The script is written and stops cleanly without a key. This build environment has no key, and one cannot be supplied mid-session: a key for Anthropic's API can only be set as an environment variable in the environment's settings, which a new session picks up. Nothing below is ticked until the script has run against the real API.
+
 **Acceptance criteria:**
 
 - [ ] `pnpm model:smoke` makes one call on each tier, a tool round trip that echoes the assistant's message back, a schema-constrained call, and a repeated call that reads the cache
@@ -335,15 +337,17 @@ Paths are under `packages/model/src/` unless they start with `packages/` or are 
 
 **Description:** Bring the documents in line with what was built.
 
+> Done on 2026-12-08 for everything that does not depend on Task 13. When the live check has run, the spec's as-built section, the package README and the recordings need one more pass.
+
 **Acceptance criteria:**
 
-- [ ] `packages/model/README.md` maps each of the 27 success criteria to a named test, and the criteria test checks that table as it does the pipeline's
-- [ ] The spec has an as-built section; the root README, `CLAUDE.md` and the ADR index are current
-- [ ] The drafts lose what this module built
+- [x] `packages/model/README.md` maps each of the 27 success criteria to a named test, and the criteria test checks that table as it does the pipeline's
+- [x] The spec has an as-built section; the root README, `CLAUDE.md` and the ADR index are current
+- [x] The drafts lose what this module built
 
 **Verification:**
 
-- [ ] Manual check: every link in the README and the spec resolves
+- [x] Manual check: every link in the README and the spec resolves
 
 **Dependencies:** Task 13
 

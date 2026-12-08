@@ -76,6 +76,7 @@ The claim "a token is at least one byte" is checked, not assumed: the live check
 
 - Easier: stating the guarantee, testing it, and explaining a stopped run ("this call could have cost $0.31 and $0.20 was left").
 - Harder: a run may end with a little budget unspent. Images and documents, when they arrive, need a bound of their own, since their tokens are not bytes of text.
+- A call that breaks after its answer has begun is charged for its whole output allowance, because what it generated cannot be known. The first build charged it nothing, which broke the guarantee under sustained overload; the rule now is that the budget never records less than was really spent.
 - Revisit if: the live check ever finds the bound below the real count, or evals show more than a few percent of budget stranded at the end of runs.
 
 ## Action Items

@@ -21,6 +21,7 @@ pnpm typecheck
 pnpm test          # all tests; no network, no model calls
 pnpm test:coverage # what CI runs: all tests, with the coverage floors
 node packages/pipeline/src/cli.ts review --repo . --base main --head HEAD
+pnpm model:smoke   # the live check: calls the real API with a real key; by hand only, never in CI
 ```
 
 Node runs the TypeScript directly. There is no build step; imports carry the `.ts` extension.
@@ -36,8 +37,8 @@ Node runs the TypeScript directly. There is no build step; imports carry the `.t
 
 ## Boundaries
 
-**Always:** validate input at module boundaries with zod; call git only through `packages/pipeline/src/git/exec.ts`; give every guard a test that tries to defeat it; mark truncation.
+**Always:** validate input at module boundaries with zod; call git only through `packages/pipeline/src/git/exec.ts`; make every model call through `createModelClient` in `packages/model`, so that it is priced and capped; handle `refused` wherever a model result is handled; give every guard a test that tries to defeat it; mark truncation.
 
-**Ask first:** a new runtime dependency; a change to a contract in `packages/shared`; a change to a gate default; a change to CI or the package layout.
+**Ask first:** a new runtime dependency; a change to a contract in `packages/shared`; a change to a gate default; a change to a default model, effort or price; a change to CI or the package layout.
 
-**Never:** add a write, exec or network capability to the runtime or a stage; make a model or network call from `packages/pipeline`; render "All clear" for a partial or failed run; commit a real secret or a complete key-shaped string; skip, delete or weaken a failing test.
+**Never:** add a write, exec or network capability to the runtime or a stage; make a model or network call from `packages/pipeline`; import a model vendor's SDK outside `packages/model/src/anthropic` (the live check excepted); make a network call from a test; put a key in a result, an error message, a trace or a recording; edit a recorded response to make a test pass; treat a refusal, a truncation or a parse failure as an answer; render "All clear" for a partial or failed run; commit a real secret or a complete key-shaped string; skip, delete or weaken a failing test.

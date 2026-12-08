@@ -2,14 +2,13 @@
 
 **Status:** draft for review · **Covers:** requirements R1 to R12
 
-> **2026-12-08.** Everything `review-pipeline` built has been removed from this draft: it now lives in [`spec/SPEC-review-pipeline.md`](../../../spec/SPEC-review-pipeline.md) and in the code. What is left is unbuilt and feeds the specs of `model-layer`, `eval-harness` and `review-agents`.
+> **2026-12-08.** Everything `review-pipeline` built has been removed from this draft: it now lives in [`spec/SPEC-review-pipeline.md`](../../../spec/SPEC-review-pipeline.md) and in the code. What is left is unbuilt and feeds the specs of `eval-harness` and `review-agents`.
 
 ## Shape
 
-The pipeline these plug into is built (`packages/pipeline`). What remains is the model layer, the agents that run on it, and the eval harness, which depends on the product only through the public `review()` function.
+The pipeline these plug into is built (`packages/pipeline`), and so is the model layer they call (`packages/model`). What remains is the agents and the eval harness, which depends on the product only through the public `review()` function.
 
 ```
-model layer          ModelClient, Anthropic client, pricing, Budget, ledger   (R8)
 agents
   loop               tool loop with budget, turn limit, trace hooks
   finders            one per finder: brief, tools, output schema              (R4)
@@ -23,22 +22,6 @@ evals
 
 Where these live as packages is decided in each module's spec.
 
-## Key interfaces
-
-```ts
-// model: one seam for every provider, with usage on every response.
-interface ModelClient {
-  complete(req: ModelRequest): Promise<ModelResponse>; // ModelResponse carries usage and stopReason
-}
-
-interface Budget {
-  charge(usage: Usage, tier: Tier): void; // throws BudgetExceeded when the run's dollar cap is hit
-  remaining(): number;
-}
-```
-
-Model defaults live in one config file and are decided by eval, not here: a small model for triage, a mid-tier model for finders, the top tier for the verifier. The first experiment compares that cascade with one top-tier model at lower effort (see Open questions).
-
 ## Agent loop
 
 A plain loop on the Messages API: send, execute requested tools against the `Runtime`, append results, repeat until the model stops or a limit is hit. Limits are tokens, tool calls, turns and wall time (R4.4). Hooks on each turn feed the trace and the budget. See ADR-0002 for why the loop is owned here.
@@ -51,10 +34,9 @@ Each finder is a brief, a tool list and an output schema. Finders run in paralle
 
 ## Guardrails
 
-| Risk                                  | Control                                                                                     | Proven by                    |
-| ------------------------------------- | ------------------------------------------------------------------------------------------- | ---------------------------- |
-| Planted instructions steer the review | Content passed as delimited data; verifier has fresh context; findings must cite real lines | Injection eval set           |
-| Runaway spend                         | `Budget` on every call                                                                      | Unit test with a fake client |
+| Risk                                  | Control                                                                                     | Proven by          |
+| ------------------------------------- | ------------------------------------------------------------------------------------------- | ------------------ |
+| Planted instructions steer the review | Content passed as delimited data; verifier has fresh context; findings must cite real lines | Injection eval set |
 
 ## Test and eval strategy
 
