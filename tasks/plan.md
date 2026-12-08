@@ -103,7 +103,7 @@ contracts (shared)
 
 ### Phase 6: Hardening and close-out
 
-- [ ] Task 23: Coverage floor in CI and the trace-explains-why test
+- [x] Task 23: Coverage floor in CI and the trace-explains-why test
 - [ ] Task 24: Performance benchmark and runs on real repositories
 - [ ] Task 25: Close-out
 

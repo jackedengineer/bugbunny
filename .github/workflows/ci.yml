@@ -25,5 +25,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm typecheck
-      # Unit and integration tests replay recorded model responses, so this job spends no model tokens.
-      - run: pnpm test
+      # No test makes a network or model call, so this job spends no model tokens.
+      # The run fails if coverage of the gate, the runtime, diff intake or the
+      # renderer falls below its floor (see vitest.config.ts).
+      - run: pnpm test:coverage

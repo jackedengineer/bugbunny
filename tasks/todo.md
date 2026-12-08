@@ -549,14 +549,14 @@ Paths are under `packages/pipeline/src/` unless they start with `packages/` or a
 
 **Acceptance criteria:**
 
-- [ ] CI fails if line coverage in `gate/`, `runtime/`, `diff/` or `render/` drops below 90% (SC 38)
-- [ ] An integration test answers, from the trace file alone, why one candidate was posted and why another was dropped (SC 34)
-- [ ] Every success criterion in the spec is mapped to a named test in a short table in the package README
+- [x] CI fails if line coverage in `gate/`, `runtime/`, `diff/` or `render/` drops below 90% (SC 38)
+- [x] An integration test answers, from the trace file alone, why one candidate was posted and why another was dropped (SC 34)
+- [x] Every success criterion in the spec is mapped to a named test in a short table in the package README
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm vitest run --coverage packages/pipeline`
-- [ ] Manual check: lower a threshold locally and confirm the command fails
+- [x] Tests pass: `pnpm vitest run --coverage packages/pipeline`
+- [x] Manual check: lower a threshold locally and confirm the command fails
 
 **Dependencies:** Task 22
 
