@@ -242,14 +242,14 @@ Paths are under `packages/model/src/` unless they start with `packages/` or are 
 
 **Acceptance criteria:**
 
-- [ ] Usage is read as uncached, cache-read, cache-write and output tokens (SC 9)
-- [ ] `refusal` becomes `refused` with its category, which may be null, and its content is not returned as an answer (SC 10)
-- [ ] `end_turn`, `tool_use`, `max_tokens`, `model_context_window_exceeded` and any other stop reason map as the spec says (SC 11)
-- [ ] A thinking block becomes an opaque block and, translated back by Task 9's code, is identical to what arrived (SC 4, SC 12)
+- [x] Usage is read as uncached, cache-read, cache-write and output tokens (SC 9)
+- [x] `refusal` becomes `refused` with its category, which may be null, and its content is not returned as an answer (SC 10)
+- [x] `end_turn`, `tool_use`, `max_tokens`, `model_context_window_exceeded` and any other stop reason map as the spec says (SC 11)
+- [x] A thinking block becomes an opaque block and, translated back by Task 9's code, is identical to what arrived (SC 4, SC 12)
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm vitest run packages/model/src/anthropic/response.test.ts`
+- [x] Tests pass: `pnpm vitest run packages/model/src/anthropic/response.test.ts`
 
 **Dependencies:** Task 9
 
