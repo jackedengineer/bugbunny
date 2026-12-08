@@ -535,9 +535,9 @@ Paths are under `packages/pipeline/src/` unless they start with `packages/` or a
 
 ## Checkpoint E: usable from a terminal
 
-- [ ] All tests pass
-- [ ] The command prints a verdict for a real change in this repository and writes four valid files
-- [ ] Backup archive sent, or commits pushed
+- [x] All tests pass
+- [x] The command prints a verdict for a real change in this repository and writes four valid files
+- [x] Backup archive sent, or commits pushed
 
 ---
 

@@ -99,7 +99,7 @@ contracts (shared)
 
 ### Checkpoint E: usable from a terminal
 
-- [ ] The command prints a verdict for a real change and writes four valid files
+- [x] The command prints a verdict for a real change and writes four valid files
 
 ### Phase 6: Hardening and close-out
 
