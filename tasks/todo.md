@@ -456,13 +456,13 @@ Paths are under `packages/pipeline/src/` unless they start with `packages/` or a
 
 **Acceptance criteria:**
 
-- [ ] User mentions are neutralised; raw HTML and images are removed; links to hosts off the allowlist become plain text (SC 30)
-- [ ] Code fences are balanced, and control characters are removed
-- [ ] Text over its limit is cut and marked as cut (SC 31)
+- [x] User mentions are neutralised; raw HTML and images are removed; links to hosts off the allowlist become plain text (SC 30)
+- [x] Code fences are balanced, and control characters are removed
+- [x] Text over its limit is cut and marked as cut (SC 31)
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm vitest run packages/pipeline/src/render`
+- [x] Tests pass: `pnpm vitest run packages/pipeline/src/render`
 
 **Dependencies:** Task 2
 
