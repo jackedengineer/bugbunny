@@ -3,7 +3,7 @@
 A code reviewer and a QA agent that share one verdict per pull request, built for solo developers and teams under ten.
 The reviewer proposes what might be broken; the QA agent runs the app and proves it; only verified findings reach the developer.
 
-**Status:** two modules are built. `review-pipeline` is approved: the `review` command works end to end, its 43 success criteria are mapped to tests in [`packages/pipeline/README.md`](packages/pipeline/README.md), and it has been run over 416 real commits ([experiment 001](docs/experiments/001-pipeline-on-real-repos.md)). `model-layer` is built and waiting for two things: its live check against the real API, which needs a model key, and the owner's review. It is one typed, priced and capped way to call a model ([`packages/model/README.md`](packages/model/README.md)). No finder or verifier exists yet, so today the only findings are leaked keys. Next: `eval-harness`.
+**Status:** two modules are built. `review-pipeline` is approved: the `review` command works end to end, its 43 success criteria are mapped to tests in [`packages/pipeline/README.md`](packages/pipeline/README.md), and it has been run over 416 real commits ([experiment 001](docs/experiments/001-pipeline-on-real-repos.md)). `model-layer` is built and waiting for two things: its live check against the real API, which needs a model key, and the owner's review. It is one typed, priced and capped way to call a model ([`packages/model/README.md`](packages/model/README.md)). No finder or verifier exists yet, so today the only findings are leaked keys. Next: `eval-harness`, which measures a reviewer. Its [spec](spec/SPEC-eval-harness.md) is drafted and waits for the owner's approval.
 
 ## How this project is run
 
