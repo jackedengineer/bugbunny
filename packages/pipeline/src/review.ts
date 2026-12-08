@@ -19,6 +19,8 @@ import { gateDecide, gateIntake, tally } from "./gate/run-gate.ts";
 import { loadSuppressionStore, NO_SUPPRESSIONS } from "./gate/suppression.ts";
 import type { GateDecision } from "./gate/types.ts";
 import { mergeBase, resolveCommit } from "./git/refs.ts";
+import { prepareOutputDir, writeOutputs } from "./output/write.ts";
+import { renderVerdict } from "./render/verdict.ts";
 import { errorText, runChecksAndFinders, runVerifier } from "./run-stages.ts";
 import { createGitRuntime } from "./runtime/git-runtime.ts";
 import type { Depth, StageContext, Stages } from "./stages.ts";
@@ -49,6 +51,8 @@ export interface ReviewOptions {
   signal?: AbortSignal;
   /** How long one stage may run before the run goes on without it. Five minutes by default. */
   stageTimeoutMs?: number;
+  /** Hosts the verdict may link to, for example where evidence is stored. None by default. */
+  allowedLinkHosts?: readonly string[];
 }
 
 export type Review = (
@@ -59,27 +63,6 @@ export type Review = (
 
 const DEPTHS: readonly Depth[] = ["skip", "standard", "deep"];
 const DEFAULT_STAGE_TIMEOUT_MS = 5 * 60 * 1000;
-
-/**
- * Stands in for the verdict until the renderer exists. It prints nothing a
- * model wrote: only fields the contract constrains to a safe shape.
- */
-function interimVerdict(status: RunStatus, reasons: string[], findings: Finding[]): string {
-  const listed = findings.map(
-    (finding) =>
-      `- ${finding.severity}, ${finding.category}, ${finding.location.path}:${finding.location.line}`,
-  );
-  const count = `${findings.length} ${findings.length === 1 ? "finding" : "findings"}`;
-  if (status === "skipped") return `Nothing to review: ${reasons.join("; ")}`;
-  // A run that did not complete must never read as a clean bill of health.
-  if (status !== "complete") {
-    return [
-      `Review incomplete: ${reasons.join("; ")}`,
-      ...(listed.length ? [count, ...listed] : []),
-    ].join("\n");
-  }
-  return listed.length === 0 ? "All clear" : [count, ...listed].join("\n");
-}
 
 /**
  * Builds a `review` function around its dependencies. Tests inject a fixed
@@ -126,18 +109,25 @@ export function createReview(deps: ReviewDeps): Review {
     let afterVerifier: Candidate[] = [];
 
     /** `reasons` says why the run is not complete, or for a skip, why there was nothing to do. */
-    function finish(status: RunStatus, reasons: string[]): RunResult {
+    function build(status: RunStatus, reasons: string[]): RunResult {
       const heldBack = tally(rejectedAtValidation, decisions);
-      trace.emit({
-        type: "run.finished",
-        data: { status, findings: findings.length, heldBack: heldBack.count },
-      });
       return RunResult.parse({
         runId,
         status,
         findings,
         heldBack,
-        verdictMarkdown: interimVerdict(status, reasons, findings),
+        verdictMarkdown: renderVerdict(
+          {
+            status,
+            findings,
+            heldBack,
+            reasons,
+            head: refs.head.sha,
+            filesReviewed,
+            filesNotReviewed,
+          },
+          { allowedLinkHosts: options.allowedLinkHosts ?? [] },
+        ),
         report: {
           runId,
           status,
@@ -158,10 +148,41 @@ export function createReview(deps: ReviewDeps): Review {
       });
     }
 
+    // False once the output directory is known to be unusable.
+    let canWrite = input.outDir !== undefined;
+
+    async function finish(status: RunStatus, reasons: string[]): Promise<RunResult> {
+      trace.emit({
+        type: "run.finished",
+        data: {
+          status,
+          findings: findings.length,
+          heldBack: tally(rejectedAtValidation, decisions).count,
+        },
+      });
+      const result = build(status, reasons);
+      if (input.outDir === undefined || !canWrite) return result;
+
+      const written = await writeOutputs(input.outDir, result, trace.toJsonl());
+      if (written.ok) return result;
+      // The caller asked for files and did not get them. Reporting success
+      // would leave them looking for a trace that is not there.
+      trace.emit({ type: "error", data: { message: written.message } });
+      return build("failed", [...reasons, written.message]);
+    }
+
     trace.emit({
       type: "run.started",
       data: { repoPath: input.repoPath, base: input.base, head: input.head },
     });
+
+    if (input.outDir !== undefined) {
+      const prepared = await prepareOutputDir(input.outDir);
+      if (!prepared.ok) {
+        canWrite = false;
+        return finish("failed", [prepared.message]);
+      }
+    }
 
     // Read before anything expensive: a suppression file that cannot be
     // understood would bring back every finding the team has dismissed.
@@ -215,7 +236,11 @@ export function createReview(deps: ReviewDeps): Review {
     });
     const partialReasons =
       filesNotReviewed.length > 0
-        ? [`the change is over the size limit; not reviewed: ${filesNotReviewed.join(", ")}`]
+        ? [
+            `the change is over the size limit; ${filesNotReviewed.length} ${
+              filesNotReviewed.length === 1 ? "file was" : "files were"
+            } not reviewed`,
+          ]
         : [];
 
     const runtime = createGitRuntime({
@@ -243,21 +268,22 @@ export function createReview(deps: ReviewDeps): Review {
       data: { depth, reason: decision.reason || "no reason given" },
     });
 
-    if (depth === "skip") {
-      // Files left out by the size limit were never looked at, so "nothing to
-      // review" would be untrue for them.
-      return partialReasons.length > 0
-        ? finish("partial", partialReasons)
-        : finish("skipped", [decision.reason]);
-    }
-
-    const stageContext: StageContext = { ...context, depth };
+    // A skip means nothing here is worth a model call. The deterministic
+    // checks still run: they cost milliseconds, and a key pasted into a README
+    // is as leaked as one pasted into code.
+    const skip = decision.depth === "skip";
+    const stageContext: StageContext = {
+      ...context,
+      depth: decision.depth === "skip" ? "standard" : decision.depth,
+    };
+    const toRun = skip ? { checks: stages.checks, finders: [] } : stages;
+    const verifier = skip ? null : stages.verifier;
     const stageDeps = {
       now: deps.now,
       stageTimeoutMs: options.stageTimeoutMs ?? DEFAULT_STAGE_TIMEOUT_MS,
     };
 
-    const proposed = await runChecksAndFinders(stages, stageContext, stageDeps);
+    const proposed = await runChecksAndFinders(toRun, stageContext, stageDeps);
     stageReports.push(...proposed.reports);
     usage.push(...proposed.usage);
     partialReasons.push(...proposed.failures);
@@ -293,8 +319,8 @@ export function createReview(deps: ReviewDeps): Review {
       .map((item) => item.candidate)
       .filter((candidate) => candidate.origin === "finder");
     let verdicts: VerifierVerdict[] = [];
-    if (stages.verifier && toVerify.length > 0) {
-      const ruled = await runVerifier(stages.verifier, toVerify, stageContext, stageDeps);
+    if (verifier && toVerify.length > 0) {
+      const ruled = await runVerifier(verifier, toVerify, stageContext, stageDeps);
       stageReports.push(ruled.report);
       usage.push(...ruled.usage);
       if (ruled.failure) partialReasons.push(ruled.failure);
@@ -307,7 +333,12 @@ export function createReview(deps: ReviewDeps): Review {
     findings = decided.findings;
     record(decided.decisions);
 
-    return partialReasons.length > 0 ? finish("partial", partialReasons) : finish("complete", []);
+    // Files left out by the size limit were never looked at, and a failed
+    // stage never answered: neither may read as a clean result.
+    if (partialReasons.length > 0) return finish("partial", partialReasons);
+    // "Nothing to review" would be untrue of a change a check found fault with.
+    if (skip && findings.length === 0) return finish("skipped", [decision.reason]);
+    return finish("complete", []);
   };
 }
 

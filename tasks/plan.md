@@ -92,14 +92,14 @@ contracts (shared)
 
 ### Phase 5: Output and command line
 
-- [ ] Task 19: Sanitiser
-- [ ] Task 20: Verdict renderer
-- [ ] Task 21: Output files and run report
-- [ ] Task 22: Command line
+- [x] Task 19: Sanitiser
+- [x] Task 20: Verdict renderer
+- [x] Task 21: Output files and run report
+- [x] Task 22: Command line
 
 ### Checkpoint E: usable from a terminal
 
-- [ ] The command prints a verdict for a real change and writes four valid files
+- [x] The command prints a verdict for a real change and writes four valid files
 
 ### Phase 6: Hardening and close-out
 

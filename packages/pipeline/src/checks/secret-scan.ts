@@ -68,7 +68,7 @@ export const secretScan: Check = {
               confidence: 1,
               title: `${capitalised(match.name.replace(/^an? /, ""))} committed to the repository`,
               explanation:
-                `This line adds what looks like ${match.name} (${match.masked}). ` +
+                `This line adds what looks like ${match.name} (\`${match.masked}\`). ` +
                 "Once pushed it stays in the repository's history, so deleting the line is not " +
                 "enough: revoke the key, issue a new one, and load it from the environment or a " +
                 "secret store instead.",
@@ -76,7 +76,7 @@ export const secretScan: Check = {
               evidence: [
                 {
                   kind: "code-path",
-                  summary: `Matches the format of ${match.name}: ${match.masked}`,
+                  summary: `Matches the format of ${match.name}: \`${match.masked}\``,
                 },
               ],
             });

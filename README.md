@@ -3,7 +3,7 @@
 A code reviewer and a QA agent that share one verdict per pull request, built for solo developers and teams under ten.
 The reviewer proposes what might be broken; the QA agent runs the app and proves it; only verified findings reach the developer.
 
-**Status:** building `review-pipeline`. Phases 1 to 4 of 6 are done (tasks 1 to 18): `review()` computes the change set, decides how hard to look, runs checks, finders and a verifier so that no one stage can fail the run, and passes what they propose through the noise gate. It ships one check of its own, a scan for committed keys. Finders and the verifier are stubs until `review-agents`. Next is Phase 5: the verdict a developer reads, the output files and the command line.
+**Status:** building `review-pipeline`. Phases 1 to 5 of 6 are done (tasks 1 to 22). The `review` command works end to end: it computes the change, decides how hard to look, runs checks, finders and a verifier in isolation, filters what they propose through the noise gate, and prints one verdict with a machine-readable last line. It ships one check of its own, a scan for committed keys. Finders and the verifier are stubs until `review-agents`, so today the only findings are leaked keys. Next is Phase 6: a coverage floor in CI, a benchmark, and close-out.
 
 ## How this project is run
 
@@ -17,23 +17,33 @@ Spec first, following the `spec-driven-development` skill: capability map, then 
 | [`docs/experiments/`](docs/experiments/)           | Lab notebook: every agent change and what it did to the numbers   |
 | [`docs/drafts/`](docs/drafts/)                     | Unapproved drafts that feed the module specs                      |
 
-## Layout
-
-```
-apps/                 (milestone 2 onward) API on Workers, Expo app
-packages/
-  shared/             contracts every agent and surface share (Finding, ...)
-  agent/              (milestone 1) reviewer agents, model layer, runtime adapters
-  evals/              (milestone 1) cases, graders, runner, reports
-spec/                 capability map and module specs
-docs/                 charter, decisions, experiments, drafts
-```
-
-## Commands
+## Try it
 
 ```bash
 pnpm install
 ```
+
+```bash
+pnpm bugbunny review --repo . --base main --head HEAD
+```
+
+It prints the verdict and writes `findings.json`, `verdict.md`, `report.json` and `trace.jsonl` to `.bugbunny/`. The exit code is 0 for nothing at or above `--fail-on` (default `high`), 1 for at least one finding, and 2 if the review could not run. `--help` lists the options.
+
+## Layout
+
+```
+packages/
+  shared/             contracts every module shares: Finding, RunResult, the trace, the result line
+  pipeline/           review-pipeline: diff intake, read-only runtime, checks, noise gate, verdict, command
+spec/                 capability map and module specs
+tasks/                the plan and the task list for the module being built
+docs/                 charter, decisions, research, experiments, drafts
+.claude/skills/       the skills this project is built with, vendored
+```
+
+Later modules add `packages/` for the model layer, the evals and the agents, and `apps/` for the API and the Expo app. The capability map has the order.
+
+## Commands
 
 ```bash
 pnpm lint
@@ -47,4 +57,4 @@ pnpm typecheck
 pnpm test
 ```
 
-Tests replay recorded model responses and spend no tokens. Evals call a real model and cost money; they are run on purpose, never on every push.
+Tests make no network or model calls. The sanitiser is also fuzzed against a real Markdown renderer on every run; `BUGBUNNY_FUZZ_ROUNDS=120000 pnpm test` digs deeper. Evals, when they exist, will call a real model and cost money, so they are run on purpose and never on every push.

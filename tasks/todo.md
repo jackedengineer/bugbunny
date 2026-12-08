@@ -456,13 +456,13 @@ Paths are under `packages/pipeline/src/` unless they start with `packages/` or a
 
 **Acceptance criteria:**
 
-- [ ] User mentions are neutralised; raw HTML and images are removed; links to hosts off the allowlist become plain text (SC 30)
-- [ ] Code fences are balanced, and control characters are removed
-- [ ] Text over its limit is cut and marked as cut (SC 31)
+- [x] User mentions are neutralised; raw HTML and images are removed; links to hosts off the allowlist become plain text (SC 30)
+- [x] Code fences are balanced, and control characters are removed
+- [x] Text over its limit is cut and marked as cut (SC 31)
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm vitest run packages/pipeline/src/render`
+- [x] Tests pass: `pnpm vitest run packages/pipeline/src/render`
 
 **Dependencies:** Task 2
 
@@ -476,15 +476,15 @@ Paths are under `packages/pipeline/src/` unless they start with `packages/` or a
 
 **Acceptance criteria:**
 
-- [ ] The verdict has a summary line, each finding with location, explanation and evidence, and the held-back count (SC 28)
-- [ ] A complete run with no findings renders "All clear"; a partial or failed run renders "Review incomplete" with the reason and never "All clear" (SC 29)
-- [ ] The whole verdict stays under 20,000 characters (SC 31)
-- [ ] The verdict ends with one machine-readable `bugbunny-result` line that parses against its schema (SC 42)
+- [x] The verdict has a summary line, each finding with location, explanation and evidence, and the held-back count (SC 28)
+- [x] A complete run with no findings renders "All clear"; a partial or failed run renders "Review incomplete" with the reason and never "All clear" (SC 29)
+- [x] The whole verdict stays under 20,000 characters (SC 31)
+- [x] The verdict ends with one machine-readable `bugbunny-result` line that parses against its schema (SC 42)
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm vitest run packages/pipeline/src/render`
-- [ ] Manual check: read the snapshot files; they look right as a pull request comment
+- [x] Tests pass: `pnpm vitest run packages/pipeline/src/render`
+- [x] Manual check: read the snapshot files; they look right as a pull request comment
 
 **Dependencies:** Task 19
 
@@ -498,13 +498,13 @@ Paths are under `packages/pipeline/src/` unless they start with `packages/` or a
 
 **Acceptance criteria:**
 
-- [ ] With `outDir` set, `findings.json`, `verdict.md`, `report.json` and `trace.jsonl` are written, and each validates against its schema (SC 32)
-- [ ] The report lists stage timings, exclusions with reasons, files not reviewed and summed usage
-- [ ] The trace has an event for each check finding, candidate, verifier verdict, gate decision and error (SC 33)
+- [x] With `outDir` set, `findings.json`, `verdict.md`, `report.json` and `trace.jsonl` are written, and each validates against its schema (SC 32)
+- [x] The report lists stage timings, exclusions with reasons, files not reviewed and summed usage
+- [x] The trace has an event for each check finding, candidate, verifier verdict, gate decision and error (SC 33)
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm vitest run packages/pipeline/src/output packages/pipeline/src/review.test.ts`
+- [x] Tests pass: `pnpm vitest run packages/pipeline/src/output packages/pipeline/src/review.test.ts`
 
 **Dependencies:** Tasks 17, 20
 
@@ -518,14 +518,14 @@ Paths are under `packages/pipeline/src/` unless they start with `packages/` or a
 
 **Acceptance criteria:**
 
-- [ ] `review --repo <path> --base <ref> --head <ref>` prints the verdict and writes the output files (SC 35)
-- [ ] Exit codes: 0 for nothing at or above `--fail-on`, 1 for at least one, 2 for a usage error or failed run (SC 36)
-- [ ] `--json` prints only the `RunResult` on standard output (SC 37)
+- [x] `review --repo <path> --base <ref> --head <ref>` prints the verdict and writes the output files (SC 35)
+- [x] Exit codes: 0 for nothing at or above `--fail-on`, 1 for at least one, 2 for a usage error or failed run (SC 36)
+- [x] `--json` prints only the `RunResult` on standard output (SC 37)
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm vitest run packages/pipeline/src/cli.test.ts`
-- [ ] Manual check: `node packages/pipeline/src/cli.ts review --repo . --base HEAD~1 --head HEAD` prints a verdict
+- [x] Tests pass: `pnpm vitest run packages/pipeline/src/cli.test.ts`
+- [x] Manual check: `node packages/pipeline/src/cli.ts review --repo . --base HEAD~1 --head HEAD` prints a verdict
 
 **Dependencies:** Task 21
 
@@ -535,9 +535,9 @@ Paths are under `packages/pipeline/src/` unless they start with `packages/` or a
 
 ## Checkpoint E: usable from a terminal
 
-- [ ] All tests pass
-- [ ] The command prints a verdict for a real change in this repository and writes four valid files
-- [ ] Backup archive sent, or commits pushed
+- [x] All tests pass
+- [x] The command prints a verdict for a real change in this repository and writes four valid files
+- [x] Backup archive sent, or commits pushed
 
 ---
 

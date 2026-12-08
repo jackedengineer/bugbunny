@@ -11,6 +11,9 @@ coverage/
 .eval-cache/
 .runs/
 
+# What `bugbunny review` writes by default.
+.bugbunny/
+
 # Keys and certificates never belong in the repository.
 *.pem
 *.key

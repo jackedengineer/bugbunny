@@ -13,5 +13,9 @@
   "dependencies": {
     "@bugbunny/shared": "workspace:*",
     "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "micromark": "^4.0.3",
+    "micromark-extension-gfm": "^3.0.0"
   }
 }

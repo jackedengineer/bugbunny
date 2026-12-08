@@ -11,7 +11,8 @@
     "lint": "biome check .",
     "format": "biome check --write .",
     "typecheck": "pnpm -r typecheck",
-    "test": "vitest run"
+    "test": "vitest run",
+    "bugbunny": "node packages/pipeline/src/cli.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.8",
