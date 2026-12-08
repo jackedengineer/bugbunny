@@ -84,7 +84,7 @@ types, configuration
 ### Phase 5: Proof and close-out
 
 - [ ] Task 13: The live check
-- [ ] Task 14: Close-out
+- [x] Task 14: Close-out
 
 ### Checkpoint: Complete (owner review)
 

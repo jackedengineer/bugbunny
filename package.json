@@ -13,7 +13,8 @@
     "typecheck": "pnpm -r typecheck",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "bugbunny": "node packages/pipeline/src/cli.ts"
+    "bugbunny": "node packages/pipeline/src/cli.ts",
+    "model:smoke": "node packages/model/src/smoke.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.8",

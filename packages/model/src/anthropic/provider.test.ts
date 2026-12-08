@@ -268,16 +268,43 @@ describe("what can go wrong", () => {
     ["error-429-spend-limit", "billing"],
     ["error-500", "server"],
     ["error-529", "overloaded"],
-    ["stream-overloaded", "overloaded"],
-    ["stream-dropped", "connection"],
   ])("%s is reported as %s, not thrown", async (recording, reason) => {
     const { provider, replay } = await setup([recording]);
 
     const response = await provider.send(request());
 
     replay.assertExhausted();
+    // The API refused before doing any work, so nothing was billed.
     expect(response).toMatchObject({ kind: "failed", reason, usage: null });
   });
+
+  it.each([
+    ["stream-overloaded", "overloaded"],
+    ["stream-dropped", "connection"],
+  ])(
+    "%s, after the answer had begun, is charged for the most it could have used",
+    async (recording, reason) => {
+      const { provider } = await setup([recording]);
+
+      const response = await provider.send(request({ maxOutputTokens: 2_000 }));
+
+      // The API had read the prompt and started to answer, so it bills for
+      // this call. The input is known from the start of the stream. What was
+      // generated before it broke is not, so the whole output allowance is
+      // charged: the budget must never record less than was really spent.
+      expect(response).toEqual({
+        kind: "failed",
+        reason,
+        message: expect.any(String),
+        usage: {
+          uncachedInputTokens: 300,
+          cacheReadInputTokens: 0,
+          cacheWriteInputTokens: 0,
+          outputTokens: 2_000,
+        },
+      });
+    },
+  );
 
   it("lets the SDK retry what can be retried before a response starts", async () => {
     const { provider, replay } = await setup(["error-529", "text-answer"], { maxRetries: 1 });

@@ -4,7 +4,7 @@ import type { AssistantBlock, AssistantMessage, TokenUsage } from "../types.ts";
 import { PROVIDER } from "./request.ts";
 
 /** The four token counts, as the API reports them. Each is priced differently. */
-function usageOf(usage: Anthropic.Usage): TokenUsage {
+export function usageOf(usage: Anthropic.Usage): TokenUsage {
   return {
     // `input_tokens` is only the part that was not cached.
     uncachedInputTokens: usage.input_tokens,

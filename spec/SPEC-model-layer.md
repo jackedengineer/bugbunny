@@ -1,6 +1,6 @@
 # Spec: model-layer — V1
 
-**Status:** written on 2026-12-08. The owner asked for the spec and the build in one go, so this was not reviewed before building began. The eight items under [Decisions](#decisions) are the author's recommendations, each open for the owner to overturn · **Module id:** `model-layer` · **Depends on:** nothing (it uses the `UsageRecord` contract in `packages/shared`)
+**Status:** written on 2026-12-08. The owner asked for the spec and the build in one go, so this was not reviewed before building began. The eight items under [Decisions](#decisions) are the author's recommendations, each open for the owner to overturn. **Built** on 2026-12-08 except the live check, which needs a model key and has not been run; see [As built](#as-built) · **Module id:** `model-layer` · **Depends on:** nothing (it uses the `UsageRecord` contract in `packages/shared`)
 
 ## Assumptions
 
@@ -69,7 +69,9 @@ packages/model/src/
   index.ts                  the public surface
   types.ts                  Message, ContentBlock, ToolDefinition, ModelRequest, ModelResult, CallUsage
   config.ts                 ModelConfig: which model and effort each tier uses
-  prices.ts                 the price table, cost of a call, worst-case cost of a request
+  prices.ts                 the price table and the cost of a call
+  bound.ts                  the worst-case cost of a request
+  schema.ts                 a zod schema as the JSON schema a provider is sent
   budget.ts                 the per-run spending limit: reserve, then settle
   ledger.ts                 usage records per stage, tier and model
   client.ts                 createModelClient: the one path every call takes
@@ -147,13 +149,15 @@ export type FailureReason =
   | "context-too-large"
   | "unexpected-stop"
   | "authentication"
+  | "billing" // no credit, or the account's spend cap is reached
   | "rate-limited"
   | "overloaded"
   | "invalid-request"
   | "server"
   | "connection"
   | "timeout"
-  | "aborted";
+  | "aborted"
+  | "internal"; // the adapter itself broke
 
 export interface ModelClient {
   /** Returns the model's text. */
@@ -297,7 +301,7 @@ Each is a test or a measurable check.
 10. `stop_reason: "refusal"` becomes `refused` with its category, which may be null. Its content is never returned as an answer.
 11. `end_turn` becomes `completed`, `tool_use` becomes `tool-calls` with each call's id, name and input, `max_tokens` becomes `truncated`, `model_context_window_exceeded` becomes `failed` with `context-too-large`, and any other stop reason becomes `failed` with `unexpected-stop`.
 12. A thinking block in a response comes back as an `opaque` block and, sent again, reaches the API byte for byte as it arrived.
-13. SDK errors become failure reasons by their class: 401 and 403 `authentication`; 429 `rate-limited`; 529 `overloaded`; 400, 404, 413 and 422 `invalid-request`; other 5xx `server`; a dropped connection `connection`; a timeout `timeout`. Rate limits, overloads, server errors, dropped connections and timeouts are marked retryable; the rest are not.
+13. SDK errors become failure reasons by their class: 401, 403 and missing credentials `authentication`; 402 and the 429 that is the account's spend cap `billing`; any other 429 `rate-limited`; 529 `overloaded`; 400, 404, 413 and 422 `invalid-request`; other 5xx `server`; a dropped connection `connection`; a timeout `timeout`. An error raised inside a stream, which has no HTTP status, is classified by the API's error type. Rate limits, overloads, server errors, dropped connections and timeouts are marked retryable; the rest are not.
 14. Firing the abort signal cancels the request, and the result is `failed` with `aborted`.
 15. A key given to the client appears in no result, error message, usage record or call event.
 
@@ -308,7 +312,7 @@ Each is a test or a measurable check.
 18. The worst-case cost of a request is never less than the cost of any response that request could receive: no more input tokens than the request has bytes plus a stated overhead, no more output tokens than `maxOutputTokens`, at the dearest rate that could apply.
 19. A call whose worst-case cost is more than the budget has left is not sent. The result is `over-budget`, naming what was needed and what was left.
 20. Over any sequence of calls, including calls in flight at once, the total spent never exceeds the limit.
-21. A call that fails or is refused after using tokens is charged for them.
+21. A call that fails or is refused after using tokens is charged for them. A call that breaks after its answer has begun is charged for the input it used and for its whole output allowance, since what it generated cannot be known: the budget never records less than was really spent.
 
 **Reporting**
 
@@ -350,6 +354,20 @@ The author's recommendations. Each stands until the owner says otherwise.
 8. **The live check is run by hand and needs a key.** CI stays free.
 
 One call path with thin providers was chosen over a stack of wrappers (a budget wrapper around a ledger wrapper around a client). ADR-0009 records why.
+
+## As built
+
+Where the result differs from, or goes beyond, the text above. Nothing here changes a decision that is the owner's.
+
+1. **The live check has not been run.** Criterion 26 is unproven. The script exists (`pnpm model:smoke`) and stops cleanly without a key, but this build environment has no model key and cannot be given one mid-session. Until it runs, the sixteen recordings the adapter is tested against are hand-written from the documented wire format, each file says so, and three things rest on the reference alone: that a token is never less than a byte, that the API accepts an assistant turn whose text and tool calls were re-serialised from their fields, and that the cache is read as expected.
+2. **Two failure reasons were added:** `internal`, for a provider adapter that throws, and `billing`, for an account that cannot pay. The second matters because the API reports its monthly spend cap as a 429, which would otherwise look like a rate limit worth retrying.
+3. **A call that breaks mid-stream is charged its worst case on output** (criterion 21, reworded). As first built it was charged nothing, which would have let a loop retrying through an overload spend past the limit unseen.
+4. **Missing credentials are an authentication failure.** The SDK raises its own error class for this before any request. Found by running the live check with no key.
+5. **The key travels as a bearer token,** and the API version sent is `2026-10-21`. Both are the SDK's choices at 1.18; a test had assumed an `x-api-key` header from memory and was wrong. The tests assert that the key is in exactly one header and nowhere else.
+6. **Tool and output schemas go through the SDK's own transform,** which moves the constraints a strict schema cannot hold into the field's description. The cost bound counts a schema twice to cover that.
+7. **The cost bound lives in `bound.ts`** with a small `schema.ts`, not in `prices.ts`.
+8. **The scripted provider can answer every call from one function,** which the thirty-calls-at-once test uses.
+9. **A call cancelled before it begins is not sent** and is reported as `aborted`.
 
 ## Open Questions
 

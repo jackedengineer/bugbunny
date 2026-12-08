@@ -2,7 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import type { Provider } from "../provider.ts";
 import { failureOf } from "./errors.ts";
 import { toParams } from "./request.ts";
-import { fromMessage } from "./response.ts";
+import { fromMessage, usageOf } from "./response.ts";
 
 export interface AnthropicProviderOptions {
   /**
@@ -51,14 +51,24 @@ export function createAnthropicProvider(options: AnthropicProviderOptions = {}):
         };
       }
 
+      const stream = client.messages.stream(
+        translated.params,
+        request.signal ? { signal: request.signal } : {},
+      );
       let message: Anthropic.Message;
       try {
-        message = await client.messages
-          .stream(translated.params, request.signal ? { signal: request.signal } : {})
-          .finalMessage();
+        message = await stream.finalMessage();
       } catch (error) {
-        // Nothing is known about what a failed stream used, so nothing is charged.
-        return { kind: "failed", ...failureOf(error, secrets), usage: null };
+        // If the answer had begun, the API read the prompt and bills for the
+        // call. The input is known from the start of the stream. What it
+        // generated before breaking is not, so the whole output allowance is
+        // reported: the budget must never record less than was really spent.
+        const begun = stream.currentMessage;
+        return {
+          kind: "failed",
+          ...failureOf(error, secrets),
+          usage: begun ? { ...usageOf(begun.usage), outputTokens: request.maxOutputTokens } : null,
+        };
       }
       return fromMessage(message);
     },

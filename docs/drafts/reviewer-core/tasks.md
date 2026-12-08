@@ -2,16 +2,14 @@
 
 **Status:** draft for review. Tasks run in order unless marked parallel. Each task ends with lint, typecheck and tests passing.
 
-> **2026-12-08.** Everything `review-pipeline` built has been removed from this draft: it now lives in [`spec/SPEC-review-pipeline.md`](../../../spec/SPEC-review-pipeline.md) and in the code. What is left is unbuilt and feeds the specs of `model-layer`, `eval-harness` and `review-agents`.
+> **2026-12-08.** Everything `review-pipeline` built has been removed from this draft: it now lives in [`spec/SPEC-review-pipeline.md`](../../../spec/SPEC-review-pipeline.md) and in the code. What is left is unbuilt and feeds the specs of `eval-harness` and `review-agents`.
 
-Removed as built: T0 to T7, T15 (rule-based triage) and the `review` command from T20.
+Removed as built: T0 to T7, T15 (rule-based triage) and the `review` command from T20 by `review-pipeline`; T8 and T9 by `model-layer`.
 
 The order is deliberate: the eval harness and its first cases are built before the finders, so the first finder is measured from its first run.
 
-## Model layer
+## Agent loop
 
-- [ ] **T8 ModelClient, pricing, budget, ledger.** Interface, `FakeModelClient`, cost ledger, `Budget`. _Satisfies:_ R8.1, R8.4, R7.3. _Verify:_ tests for charging, the cap, and the run report totals.
-- [ ] **T9 Anthropic client.** Official SDK, prompt caching, schema-constrained output, refusal handling. _Satisfies:_ R8.2, R8.3, R8.5. _Verify:_ integration tests against recorded responses; one live smoke call run by hand.
 - [ ] **T10 Agent loop.** Tool loop with limits and hooks. _Satisfies:_ R4.2, R4.4. _Verify:_ tests with the fake client for each limit and for a tool error.
 
 ## Eval harness (before the agents it measures)
