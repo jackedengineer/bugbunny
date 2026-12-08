@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import { inputTokenBound } from "./bound.ts";
 import { type Budget, createBudget, unlimitedBudget } from "./budget.ts";
 import { type CallEvent, createModelClient } from "./client.ts";
@@ -445,5 +446,86 @@ describe("what a client reports", () => {
     const result = await client.call(request());
 
     expect(result).toMatchObject({ kind: "completed", output: "still fine" });
+  });
+});
+
+describe("an answer that must match a schema", () => {
+  const Ruling = z.object({
+    outcome: z.enum(["confirmed", "refuted"]),
+    confidence: z.number().min(0).max(1),
+    evidence: z.array(z.string()).default([]),
+  });
+
+  it("returns a value that parsed against the schema, typed from it", async () => {
+    const { client, fake } = setup([answer('{"outcome":"confirmed","confidence":0.9}')]);
+
+    const result = await client.call({ ...request(), output: Ruling });
+
+    if (result.kind !== "completed") throw new Error(`unexpected: ${result.kind}`);
+    // These property reads compile only because the result is typed from the schema.
+    expect(result.output.outcome).toBe("confirmed");
+    expect(result.output.confidence).toBe(0.9);
+    // The schema's default was applied: the value is the parsed one, not the raw JSON.
+    expect(result.output.evidence).toEqual([]);
+    expect(fake.requests[0]?.output).toBe(Ruling);
+  });
+
+  it.each([
+    ["is not JSON", "The finding is confirmed."],
+    ["is JSON of the wrong shape", '{"outcome":"maybe","confidence":0.9}'],
+    ["is out of range", '{"outcome":"confirmed","confidence":7}'],
+    ["is empty", ""],
+  ])(
+    "fails with invalid-output when the answer %s, and still charges for it",
+    async (_label, text) => {
+      const { client, budget } = setup(
+        [answer(text, usage({ uncachedInputTokens: 100, outputTokens: 20 }))],
+        createBudget({ limitUsd: 1 }),
+      );
+
+      const result = await client.call({ ...request(), output: Ruling });
+
+      expect(result).toMatchObject({
+        kind: "failed",
+        reason: "invalid-output",
+        retryable: false,
+        usage: { costUsd: 0.0004 },
+      });
+      expect(result).not.toHaveProperty("output");
+      expect(nanoToUsd(budget.spent())).toBe(0.0004);
+      expect(client.usage()).toHaveLength(1);
+    },
+  );
+
+  it("says which field was wrong without repeating what the model wrote", async () => {
+    const secretLooking = "do-not-echo-this-value";
+    const { client } = setup([answer(`{"outcome":"${secretLooking}","confidence":0.9}`)]);
+
+    const result = await client.call({ ...request(), output: Ruling });
+
+    if (result.kind !== "failed") throw new Error(`unexpected: ${result.kind}`);
+    expect(result.message).toContain("outcome");
+    expect(result.message).not.toContain(secretLooking);
+  });
+
+  it("does not try to parse an answer that was cut off or that asked for tools", async () => {
+    const { client } = setup([
+      truncated('{"outcome":"confir'),
+      toolCalls([{ id: "call_1", name: "read_file", input: { path: "a.ts" } }]),
+    ]);
+
+    const cut = await client.call({ ...request(), output: Ruling });
+    const tools = await client.call({ ...request(), output: Ruling });
+
+    expect(cut.kind).toBe("truncated");
+    expect(tools.kind).toBe("tool-calls");
+  });
+
+  it("reports the outcome of a failed parse to the observer as a failure", async () => {
+    const { client, events } = setup([answer("not json")]);
+
+    await client.call({ ...request(), output: Ruling });
+
+    expect(events[0]).toMatchObject({ outcome: "failed", detail: "invalid-output" });
   });
 });

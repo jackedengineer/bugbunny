@@ -192,13 +192,13 @@ Paths are under `packages/model/src/` unless they start with `packages/` or are 
 
 **Acceptance criteria:**
 
-- [ ] With a schema, `completed` carries the parsed value, typed from the schema
-- [ ] Text that is not JSON, or does not match the schema, is `failed` with `invalid-output`, and its usage is still reported and charged (SC 3)
-- [ ] With no schema, `completed` carries the text
+- [x] With a schema, `completed` carries the parsed value, typed from the schema
+- [x] Text that is not JSON, or does not match the schema, is `failed` with `invalid-output`, and its usage is still reported and charged (SC 3)
+- [x] With no schema, `completed` carries the text
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm vitest run packages/model/src/client.test.ts`
+- [x] Tests pass: `pnpm vitest run packages/model/src/client.test.ts`
 
 **Dependencies:** Task 7
 

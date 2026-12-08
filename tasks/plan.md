@@ -64,7 +64,7 @@ types, configuration
 ### Phase 3: The call path
 
 - [x] Task 7: The six outcomes, call events and the budget in the path
-- [ ] Task 8: Structured output
+- [x] Task 8: Structured output
 
 ### Checkpoint C: everything but the wire
 
