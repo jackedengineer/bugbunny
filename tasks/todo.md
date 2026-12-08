@@ -284,15 +284,15 @@ Paths are under `packages/model/src/` unless they start with `packages/` or are 
 
 **Acceptance criteria:**
 
-- [ ] `createAnthropicProvider` calls `client.messages.stream(...).finalMessage()` and returns a provider response for a text answer, a tool call, a refusal, a truncated answer, and each recorded error
-- [ ] The tests assert the JSON body the SDK actually sent, for criteria 6, 7 and 8
-- [ ] A request with no recording fails the test, and no test opens a network connection (SC 25)
-- [ ] A key given to the provider appears in no result, usage record or call event (SC 15)
-- [ ] Each recording file says whether it was recorded from the live API or written by hand
+- [x] `createAnthropicProvider` calls `client.messages.stream(...).finalMessage()` and returns a provider response for a text answer, a tool call, a refusal, a truncated answer, and each recorded error
+- [x] The tests assert the JSON body the SDK actually sent, for criteria 6, 7 and 8
+- [x] A request with no recording fails the test, and no test opens a network connection (SC 25)
+- [x] A key given to the provider appears in no result, usage record or call event (SC 15)
+- [x] Each recording file says whether it was recorded from the live API or written by hand
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm vitest run packages/model/src/anthropic`
+- [x] Tests pass: `pnpm vitest run packages/model/src/anthropic`
 
 **Dependencies:** Tasks 7, 9, 10, 11
 
@@ -302,8 +302,8 @@ Paths are under `packages/model/src/` unless they start with `packages/` or are 
 
 ## Checkpoint D: the adapter speaks the documented protocol
 
-- [ ] All tests pass
-- [ ] The real SDK, fed recorded responses, produces every outcome; an unrecorded request fails the test
+- [x] All tests pass
+- [x] The real SDK, fed recorded responses, produces every outcome; an unrecorded request fails the test
 
 ---
 

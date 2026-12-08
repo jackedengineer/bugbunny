@@ -1,0 +1,8 @@
+{
+  "source": "hand-written",
+  "note": "Written by hand from the documented streaming format on 2026-12-08. Not yet replaced by a recording from the live API.",
+  "response": {
+    "status": 200,
+    "hang": true
+  }
+}

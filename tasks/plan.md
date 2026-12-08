@@ -75,11 +75,11 @@ types, configuration
 - [x] Task 9: The request the SDK is given
 - [x] Task 10: The response, usage and stop reasons
 - [x] Task 11: Errors, cancellation and the key
-- [ ] Task 12: The real SDK against recorded responses
+- [x] Task 12: The real SDK against recorded responses
 
 ### Checkpoint D: the adapter speaks the documented protocol
 
-- [ ] The real SDK, fed recorded responses, produces every outcome; an unrecorded request fails the test
+- [x] The real SDK, fed recorded responses, produces every outcome; an unrecorded request fails the test
 
 ### Phase 5: Proof and close-out
 

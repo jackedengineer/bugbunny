@@ -1,0 +1,21 @@
+{
+  "source": "hand-written",
+  "note": "Written by hand from the documented streaming format on 2026-12-08. Not yet replaced by a recording from the live API.",
+  "response": {
+    "status": 429,
+    "headers": {
+      "request-id": "req_error"
+    },
+    "body": {
+      "type": "error",
+      "error": {
+        "type": "rate_limit_error",
+        "message": "You have reached your specified API usage limits.",
+        "details": {
+          "error_code": "enforced_spend_limit_reached"
+        }
+      },
+      "request_id": "req_error"
+    }
+  }
+}

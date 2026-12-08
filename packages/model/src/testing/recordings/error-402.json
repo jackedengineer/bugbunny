@@ -1,0 +1,18 @@
+{
+  "source": "hand-written",
+  "note": "Written by hand from the documented streaming format on 2026-12-08. Not yet replaced by a recording from the live API.",
+  "response": {
+    "status": 402,
+    "headers": {
+      "request-id": "req_error"
+    },
+    "body": {
+      "type": "error",
+      "error": {
+        "type": "billing_error",
+        "message": "Your credit balance is too low to access the API."
+      },
+      "request_id": "req_error"
+    }
+  }
+}
