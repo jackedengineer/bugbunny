@@ -88,7 +88,7 @@ contracts (shared)
 
 ### Checkpoint D: stub agents end to end
 
-- [ ] With stub finders and a stub verifier: more than five candidates yield five findings, a refuted candidate is dropped, a throwing finder yields a partial run
+- [x] With stub finders and a stub verifier: more than five candidates yield five findings, a refuted candidate is dropped, a throwing finder yields a partial run
 
 ### Phase 5: Output and command line
 

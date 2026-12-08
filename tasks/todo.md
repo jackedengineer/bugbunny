@@ -441,10 +441,10 @@ Paths are under `packages/pipeline/src/` unless they start with `packages/` or a
 
 ## Checkpoint D: stub agents end to end
 
-- [ ] All tests pass
-- [ ] With stub stages: more than five candidates yield five findings; a refuted candidate is absent; a throwing finder yields `partial`
-- [ ] A fixture change that adds a key-shaped string yields one masked finding with default stages
-- [ ] Backup archive sent, or commits pushed
+- [x] All tests pass
+- [x] With stub stages: more than five candidates yield five findings; a refuted candidate is absent; a throwing finder yields `partial`
+- [x] A fixture change that adds a key-shaped string yields one masked finding with default stages
+- [x] Backup archive sent, or commits pushed
 
 ---
 
