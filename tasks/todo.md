@@ -169,16 +169,16 @@ Paths are under `packages/model/src/` unless they start with `packages/` or are 
 
 **Acceptance criteria:**
 
-- [ ] Each of `completed`, `tool-calls`, `truncated`, `refused` and `failed` is returned for the provider response that means it, and `call` does not throw when a provider does (SC 1)
-- [ ] A call whose worst-case cost is more than the budget has left is not sent, and the result is `over-budget` with what was needed and what was left (SC 19)
-- [ ] A failed or refused call that used tokens is charged for them (SC 21)
-- [ ] With calls in flight at once against a provider that uses everything it may, the total spent never exceeds the limit (SC 20, through the client)
-- [ ] Every call sends one event to the observer, including calls the budget stopped; an observer that throws does not change the result (SC 23)
-- [ ] A client cannot be created without a budget (SC 5)
+- [x] Each of `completed`, `tool-calls`, `truncated`, `refused` and `failed` is returned for the provider response that means it, and `call` does not throw when a provider does (SC 1)
+- [x] A call whose worst-case cost is more than the budget has left is not sent, and the result is `over-budget` with what was needed and what was left (SC 19)
+- [x] A failed or refused call that used tokens is charged for them (SC 21)
+- [x] With calls in flight at once against a provider that uses everything it may, the total spent never exceeds the limit (SC 20, through the client)
+- [x] Every call sends one event to the observer, including calls the budget stopped; an observer that throws does not change the result (SC 23)
+- [x] A client cannot be created without a budget (SC 5)
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm vitest run packages/model/src/client.test.ts`
+- [x] Tests pass: `pnpm vitest run packages/model/src/client.test.ts`
 
 **Dependencies:** Tasks 4, 5, 6
 

@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { unlimitedBudget } from "./budget.ts";
 import { createModelClient } from "./client.ts";
 import { DEFAULT_CONFIG, ModelConfig } from "./config.ts";
 import { PRICES } from "./prices.ts";
 import { createFakeProvider } from "./testing/fake-provider.ts";
 
 const { small, mid, top } = DEFAULT_CONFIG.tiers;
+const budget = unlimitedBudget();
 
 describe("ModelConfig", () => {
   it("defaults to a cheap model that sorts, a middle one that reads and a dear one that rules", () => {
@@ -42,9 +44,9 @@ describe("creating a client", () => {
       tiers: { small, mid, top: { ...top, provider: "other-vendor" } },
     });
 
-    expect(() => createModelClient({ providers: { anthropic: fake.provider }, config })).toThrow(
-      /tier "top".*other-vendor/,
-    );
+    expect(() =>
+      createModelClient({ providers: { anthropic: fake.provider }, config, budget }),
+    ).toThrow(/tier "top".*other-vendor/);
   });
 
   it("fails, naming the model, when a tier's model has no price: no price, no call", () => {
@@ -53,9 +55,9 @@ describe("creating a client", () => {
       tiers: { small, mid: { ...mid, model: "claude-sonnet-9" }, top },
     });
 
-    expect(() => createModelClient({ providers: { anthropic: fake.provider }, config })).toThrow(
-      /tier "mid".*claude-sonnet-9.*no price/,
-    );
+    expect(() =>
+      createModelClient({ providers: { anthropic: fake.provider }, config, budget }),
+    ).toThrow(/tier "mid".*claude-sonnet-9.*no price/);
   });
 
   it("accepts a model once the caller supplies a price for it", () => {
@@ -76,7 +78,7 @@ describe("creating a client", () => {
     };
 
     expect(() =>
-      createModelClient({ providers: { anthropic: fake.provider }, config, prices }),
+      createModelClient({ providers: { anthropic: fake.provider }, config, budget, prices }),
     ).not.toThrow();
   });
 });

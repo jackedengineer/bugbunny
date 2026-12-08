@@ -124,6 +124,8 @@ export const FAILURE_REASONS = [
   "connection",
   "timeout",
   "aborted",
+  // The adapter itself broke. Not something the provider reported.
+  "internal",
 ] as const;
 export type FailureReason = (typeof FAILURE_REASONS)[number];
 
@@ -143,6 +145,7 @@ export const RETRYABLE: Record<FailureReason, boolean> = {
   connection: true,
   timeout: true,
   aborted: false,
+  internal: false,
 };
 
 /** Every way a call can end. A caller switches on `kind` and must handle each. */

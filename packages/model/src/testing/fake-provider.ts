@@ -33,18 +33,23 @@ function usageOf(usage: Partial<TokenUsage>): TokenUsage {
   return { ...SMALL_USAGE, ...usage };
 }
 
-/** Replies in order, one per call. Running out of script is a mistake in the test. */
-export function createFakeProvider(script: readonly Scripted[]): FakeProvider {
+/**
+ * Replies from a list in order, one per call, or from one function for every
+ * call. Running out of list is a mistake in the test.
+ */
+export function createFakeProvider(script: readonly Scripted[] | Scripted): FakeProvider {
   const requests: ProviderRequest[] = [];
+  const isList = (value: readonly Scripted[] | Scripted): value is readonly Scripted[] =>
+    Array.isArray(value);
   return {
     requests,
     provider: {
       async send(request) {
-        const next = script[requests.length];
+        const next = isList(script) ? script[requests.length] : script;
         requests.push(request);
         if (next === undefined) {
           throw new Error(
-            `the fake provider was called ${requests.length} times but scripted for ${script.length}`,
+            `the fake provider was called ${requests.length} times, more than it was scripted for`,
           );
         }
         return typeof next === "function" ? next(request) : next;
