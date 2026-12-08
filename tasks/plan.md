@@ -43,7 +43,7 @@ types, configuration
 
 ### Phase 1: Foundation and walking skeleton
 
-- [ ] Task 1: Package, dependency and a call that returns
+- [x] Task 1: Package, dependency and a call that returns
 - [ ] Task 2: Conversation types and configuration
 
 ### Checkpoint A: a typed call runs end to end

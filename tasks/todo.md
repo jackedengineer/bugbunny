@@ -28,14 +28,14 @@ Paths are under `packages/model/src/` unless they start with `packages/` or are 
 
 **Acceptance criteria:**
 
-- [ ] `packages/model` exists as a workspace package, typechecks, and is covered by the root test and coverage configuration with a 90% line floor
-- [ ] `createModelClient(...).call(request)` returns `completed` with the text a scripted provider was told to answer with
-- [ ] A scripted provider is exported from `@bugbunny/model/testing`
+- [x] `packages/model` exists as a workspace package, typechecks, and is covered by the root test and coverage configuration with a 90% line floor
+- [x] `createModelClient(...).call(request)` returns `completed` with the text a scripted provider was told to answer with
+- [x] A scripted provider is exported from `@bugbunny/model/testing`
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm vitest run packages/model`
-- [ ] Manual check: `pnpm install --frozen-lockfile` succeeds from a clean tree
+- [x] Tests pass: `pnpm vitest run packages/model`
+- [x] Manual check: `pnpm install --frozen-lockfile` succeeds from a clean tree
 
 **Dependencies:** None
 
