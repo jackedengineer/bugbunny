@@ -94,7 +94,7 @@ contracts (shared)
 
 - [x] Task 19: Sanitiser
 - [x] Task 20: Verdict renderer
-- [ ] Task 21: Output files and run report
+- [x] Task 21: Output files and run report
 - [ ] Task 22: Command line
 
 ### Checkpoint E: usable from a terminal

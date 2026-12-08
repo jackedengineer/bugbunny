@@ -498,13 +498,13 @@ Paths are under `packages/pipeline/src/` unless they start with `packages/` or a
 
 **Acceptance criteria:**
 
-- [ ] With `outDir` set, `findings.json`, `verdict.md`, `report.json` and `trace.jsonl` are written, and each validates against its schema (SC 32)
-- [ ] The report lists stage timings, exclusions with reasons, files not reviewed and summed usage
-- [ ] The trace has an event for each check finding, candidate, verifier verdict, gate decision and error (SC 33)
+- [x] With `outDir` set, `findings.json`, `verdict.md`, `report.json` and `trace.jsonl` are written, and each validates against its schema (SC 32)
+- [x] The report lists stage timings, exclusions with reasons, files not reviewed and summed usage
+- [x] The trace has an event for each check finding, candidate, verifier verdict, gate decision and error (SC 33)
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm vitest run packages/pipeline/src/output packages/pipeline/src/review.test.ts`
+- [x] Tests pass: `pnpm vitest run packages/pipeline/src/output packages/pipeline/src/review.test.ts`
 
 **Dependencies:** Tasks 17, 20
 

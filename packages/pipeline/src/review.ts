@@ -19,6 +19,7 @@ import { gateDecide, gateIntake, tally } from "./gate/run-gate.ts";
 import { loadSuppressionStore, NO_SUPPRESSIONS } from "./gate/suppression.ts";
 import type { GateDecision } from "./gate/types.ts";
 import { mergeBase, resolveCommit } from "./git/refs.ts";
+import { prepareOutputDir, writeOutputs } from "./output/write.ts";
 import { renderVerdict } from "./render/verdict.ts";
 import { errorText, runChecksAndFinders, runVerifier } from "./run-stages.ts";
 import { createGitRuntime } from "./runtime/git-runtime.ts";
@@ -108,12 +109,8 @@ export function createReview(deps: ReviewDeps): Review {
     let afterVerifier: Candidate[] = [];
 
     /** `reasons` says why the run is not complete, or for a skip, why there was nothing to do. */
-    function finish(status: RunStatus, reasons: string[]): RunResult {
+    function build(status: RunStatus, reasons: string[]): RunResult {
       const heldBack = tally(rejectedAtValidation, decisions);
-      trace.emit({
-        type: "run.finished",
-        data: { status, findings: findings.length, heldBack: heldBack.count },
-      });
       return RunResult.parse({
         runId,
         status,
@@ -151,10 +148,41 @@ export function createReview(deps: ReviewDeps): Review {
       });
     }
 
+    // False once the output directory is known to be unusable.
+    let canWrite = input.outDir !== undefined;
+
+    async function finish(status: RunStatus, reasons: string[]): Promise<RunResult> {
+      trace.emit({
+        type: "run.finished",
+        data: {
+          status,
+          findings: findings.length,
+          heldBack: tally(rejectedAtValidation, decisions).count,
+        },
+      });
+      const result = build(status, reasons);
+      if (input.outDir === undefined || !canWrite) return result;
+
+      const written = await writeOutputs(input.outDir, result, trace.toJsonl());
+      if (written.ok) return result;
+      // The caller asked for files and did not get them. Reporting success
+      // would leave them looking for a trace that is not there.
+      trace.emit({ type: "error", data: { message: written.message } });
+      return build("failed", [...reasons, written.message]);
+    }
+
     trace.emit({
       type: "run.started",
       data: { repoPath: input.repoPath, base: input.base, head: input.head },
     });
+
+    if (input.outDir !== undefined) {
+      const prepared = await prepareOutputDir(input.outDir);
+      if (!prepared.ok) {
+        canWrite = false;
+        return finish("failed", [prepared.message]);
+      }
+    }
 
     // Read before anything expensive: a suppression file that cannot be
     // understood would bring back every finding the team has dismissed.

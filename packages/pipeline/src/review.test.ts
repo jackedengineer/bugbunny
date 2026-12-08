@@ -1,7 +1,14 @@
-import { writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { parseResultLine, RunResult, TraceEvent, type UsageRecord } from "@bugbunny/shared";
+import {
+  parseResultLine,
+  RunReport,
+  RunResult,
+  TraceEvent,
+  type UsageRecord,
+} from "@bugbunny/shared";
 import { afterEach, describe, expect, it } from "vitest";
+import { FindingsFile } from "./output/write.ts";
 import { createReview, review } from "./review.ts";
 import { fakeSecret } from "./testing/fake-secrets.ts";
 import { createFixtureRepo, type FixtureRepo } from "./testing/fixture-repo.ts";
@@ -758,6 +765,126 @@ describe("review with stages", () => {
     expect(result.report.partialReasons).toEqual(["the suppression file is not valid JSON"]);
     expect(result.report.stages).toEqual([]);
     expect(verifier.asked()).toEqual([]);
+    expect(result.verdictMarkdown).not.toContain("All clear");
+  });
+});
+
+describe("review with an output directory", () => {
+  const read = (dir: string, name: string) => readFile(join(dir, name), "utf8");
+
+  it("writes the four files, and each matches what the run returned", async () => {
+    const input = await tenAddedLines();
+    const outDir = join(input.repoPath, ".bugbunny", "run-1");
+    const events: TraceEvent[] = [];
+
+    const result = await deterministicReview(events)(
+      { ...input, outDir },
+      { finders: [stubFinder("logic", [raw(21), raw(2)])], verifier: confirmAll() },
+    );
+
+    expect((await readdir(outDir)).sort()).toEqual([
+      "findings.json",
+      "report.json",
+      "trace.jsonl",
+      "verdict.md",
+    ]);
+    const findings = FindingsFile.parse(JSON.parse(await read(outDir, "findings.json")));
+    expect(findings.findings).toEqual(result.findings);
+    expect(findings.snapshots).toEqual(result.snapshots);
+    expect(findings.heldBack).toEqual(result.heldBack);
+    expect(RunReport.parse(JSON.parse(await read(outDir, "report.json")))).toEqual(result.report);
+    expect(await read(outDir, "verdict.md")).toBe(result.verdictMarkdown);
+
+    // The trace on disk is the whole run, start to finish, every line valid.
+    const lines = (await read(outDir, "trace.jsonl")).trimEnd().split("\n");
+    const onDisk = lines.map((line) => TraceEvent.parse(JSON.parse(line)));
+    expect(onDisk).toEqual(events);
+    expect(onDisk.at(0)?.type).toBe("run.started");
+    expect(onDisk.at(-1)?.type).toBe("run.finished");
+  });
+
+  it("reports stage timings, exclusions, files left out and usage", async () => {
+    const repo = await fixture([
+      { files: { "seed.ts": "seed\n" } },
+      {
+        files: {
+          "src/a.ts": "export const a = 1;\n",
+          "src/b.ts": "export const b = 1;\n",
+          "pnpm-lock.yaml": "lockfileVersion: 9\n",
+        },
+      },
+    ]);
+    const outDir = join(repo.path, ".bugbunny");
+
+    await deterministicReview()(
+      { repoPath: repo.path, base: "HEAD~1", head: "HEAD", outDir, limits: { maxFiles: 1 } },
+      { finders: [stubFinder("logic", [], [usage()])] },
+    );
+
+    const report = RunReport.parse(JSON.parse(await read(outDir, "report.json")));
+    expect(report.stages.map((stage) => stage.name)).toEqual(["check:secret-scan", "finder:logic"]);
+    expect(report.stages.every((stage) => stage.ms >= 0)).toBe(true);
+    expect(report.files.excluded).toEqual([{ path: "pnpm-lock.yaml", reason: "lockfile" }]);
+    expect(report.files.notReviewed).toEqual(["src/b.ts"]);
+    expect(report.usage).toEqual([usage()]);
+  });
+
+  it("writes the files for a run that failed, so the reason can be read afterwards", async () => {
+    const repo = await fixture(twoCommits);
+    const outDir = join(repo.path, ".bugbunny");
+
+    const result = await deterministicReview()({
+      repoPath: repo.path,
+      base: "no-such-branch",
+      head: "HEAD",
+      outDir,
+    });
+
+    expect(result.status).toBe("failed");
+    expect(await read(outDir, "verdict.md")).toContain("Review incomplete");
+    const report = RunReport.parse(JSON.parse(await read(outDir, "report.json")));
+    expect(report.status).toBe("failed");
+    expect(report.partialReasons).toHaveLength(1);
+  });
+
+  it("does not report success when the files could not be written", async () => {
+    const input = await tenAddedLines();
+    const outDir = join(input.repoPath, ".bugbunny");
+    // A directory where a file has to go: the directory is usable, the write is not.
+    await mkdir(join(outDir, "verdict.md"), { recursive: true });
+    const events: TraceEvent[] = [];
+
+    const result = await deterministicReview(events)({ ...input, outDir });
+
+    expect(result.status).toBe("failed");
+    expect(result.report.partialReasons.at(-1)).toContain("could not write the output files");
+    expect(result.verdictMarkdown).not.toContain("All clear");
+    expect(events.at(-1)).toMatchObject({ type: "error" });
+  });
+
+  it("fails before doing any work when the output directory cannot be created", async () => {
+    const input = await tenAddedLines();
+    await writeFile(join(input.repoPath, "taken"), "a file, not a directory");
+    let finderRan = false;
+
+    const result = await deterministicReview()(
+      { ...input, outDir: join(input.repoPath, "taken", "out") },
+      {
+        finders: [
+          {
+            name: "logic",
+            find: async () => {
+              finderRan = true;
+              return { candidates: [] };
+            },
+          },
+        ],
+      },
+    );
+
+    expect(finderRan).toBe(false);
+    expect(result.status).toBe("failed");
+    expect(result.report.partialReasons[0]).toContain("could not create the output directory");
     expect(result.verdictMarkdown).not.toContain("All clear");
   });
 });
