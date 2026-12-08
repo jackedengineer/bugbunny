@@ -570,14 +570,14 @@ Paths are under `packages/pipeline/src/` unless they start with `packages/` or a
 
 **Acceptance criteria:**
 
-- [ ] A benchmark test processes a 150-file change with stub stages in under 5 seconds, or the target is revised with the measured figure and a reason (SC 39)
-- [ ] The command is run on real changes in this repository and two public repositories; results and any defects found are written to an experiment entry
-- [ ] Defects found are fixed or listed as follow-up tasks
+- [x] A benchmark test processes a 150-file change with stub stages in under 5 seconds, or the target is revised with the measured figure and a reason (SC 39)
+- [x] The command is run on real changes in this repository and two public repositories; results and any defects found are written to an experiment entry
+- [x] Defects found are fixed or listed as follow-up tasks
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm vitest run packages/pipeline/src/bench.test.ts`
-- [ ] Manual check: the experiment entry exists with the three runs
+- [x] Tests pass: `pnpm vitest run packages/pipeline/src/bench.test.ts`
+- [x] Manual check: the experiment entry exists with the three runs
 
 **Dependencies:** Task 23
 

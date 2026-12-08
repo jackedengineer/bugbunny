@@ -8,9 +8,6 @@ import { describe, expect, it } from "vitest";
 
 const here = (path: string) => new URL(path, import.meta.url);
 
-/** Criteria whose test is not written yet. Empty when the module is done. */
-const PENDING: number[] = [39];
-
 async function rows(): Promise<Array<{ criterion: number; file: string; test: string }>> {
   const readme = await readFile(here("../README.md"), "utf8");
   const found = [];
@@ -36,7 +33,7 @@ describe("the table of success criteria", () => {
     const inTable = new Set((await rows()).map((row) => row.criterion));
 
     expect(inSpec.length).toBeGreaterThanOrEqual(43);
-    expect(inSpec.filter((n) => !inTable.has(n))).toEqual(PENDING);
+    expect(inSpec.filter((n) => !inTable.has(n))).toEqual([]);
   });
 
   it("names only tests that exist", async () => {

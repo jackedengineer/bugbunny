@@ -116,6 +116,7 @@ Every success criterion in the spec, and a test that proves it. File paths are r
 | 37  | --json prints only the result                     | `cli.test.ts`                          | prints only the result as JSON with --json                                                 |
 | 38  | CI runs lint, types, tests and the coverage floor | `../../../.github/workflows/ci.yml`    | pnpm test:coverage                                                                         |
 | 38  |                                                   | `../../../vitest.config.ts`            | thresholds                                                                                 |
+| 39  | 150 files in under five seconds                   | `bench.test.ts`                        | processes a 150-file change with stub stages in under five seconds                         |
 | 40  | Pre-existing findings held back                   | `gate/pre-existing.test.ts`            | holds back a candidate far from the change, and says so                                    |
 | 41  | A stated cause on a touched line rescues          | `gate/pre-existing.test.ts`            | keeps a candidate on untouched code that names a touched line as its cause                 |
 | 41  |                                                   | `gate/pre-existing.test.ts`            | is not rescued by a stated cause on %s                                                     |
