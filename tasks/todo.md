@@ -221,14 +221,14 @@ Paths are under `packages/model/src/` unless they start with `packages/` or are 
 
 **Acceptance criteria:**
 
-- [ ] The parameters carry the model id, `max_tokens`, the effort under `output_config`, the system prompt, each tool with `strict: true` and a schema that forbids extra properties, and the output format when a schema is given (SC 6)
-- [ ] They never carry a sampling parameter, a thinking budget, a forced tool choice or an assistant prefill (SC 7)
-- [ ] `prefix` marks the end of the system prompt for caching, `conversation` adds automatic caching, `off` marks nothing (SC 8)
-- [ ] Text, tool calls, tool results and opaque blocks in the conversation are translated; an opaque block from another provider is refused
+- [x] The parameters carry the model id, `max_tokens`, the effort under `output_config`, the system prompt, each tool with `strict: true` and a schema that forbids extra properties, and the output format when a schema is given (SC 6)
+- [x] They never carry a sampling parameter, a thinking budget, a forced tool choice or an assistant prefill (SC 7)
+- [x] `prefix` marks the end of the system prompt for caching, `conversation` adds automatic caching, `off` marks nothing (SC 8)
+- [x] Text, tool calls, tool results and opaque blocks in the conversation are translated; an opaque block from another provider is refused
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm vitest run packages/model/src/anthropic/request.test.ts`
+- [x] Tests pass: `pnpm vitest run packages/model/src/anthropic/request.test.ts`
 
 **Dependencies:** Task 2
 

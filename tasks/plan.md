@@ -72,7 +72,7 @@ types, configuration
 
 ### Phase 4: The Anthropic provider
 
-- [ ] Task 9: The request the SDK is given
+- [x] Task 9: The request the SDK is given
 - [ ] Task 10: The response, usage and stop reasons
 - [ ] Task 11: Errors, cancellation and the key
 - [ ] Task 12: The real SDK against recorded responses
