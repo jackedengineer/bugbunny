@@ -78,14 +78,14 @@ Paths are under `packages/model/src/` unless they start with `packages/` or are 
 
 **Acceptance criteria:**
 
-- [ ] Cost is computed in whole nano-dollars from uncached input, cache-read, cache-write and output tokens, each at its own rate (SC 16)
-- [ ] Hand-worked examples pass for Claude Haiku 5.5, Claude Sonnet 5.5 and Claude Opus 5.5, taken from the published prices
-- [ ] Claude Haiku 5.5 uses its low rate card for a prompt of 100,000 tokens or fewer and its high card above that, for the whole call (SC 17)
-- [ ] Creating a client fails when a tier's model has no price (SC 2, second half)
+- [x] Cost is computed in whole nano-dollars from uncached input, cache-read, cache-write and output tokens, each at its own rate (SC 16)
+- [x] Hand-worked examples pass for Claude Haiku 5.5, Claude Sonnet 5.5 and Claude Opus 5.5, taken from the published prices
+- [x] Claude Haiku 5.5 uses its low rate card for a prompt of 100,000 tokens or fewer and its high card above that, for the whole call (SC 17)
+- [x] Creating a client fails when a tier's model has no price (SC 2, second half)
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm vitest run packages/model/src/prices.test.ts`
+- [x] Tests pass: `pnpm vitest run packages/model/src/prices.test.ts`
 
 **Dependencies:** Task 2
 

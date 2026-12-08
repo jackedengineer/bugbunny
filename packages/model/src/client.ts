@@ -1,4 +1,5 @@
 import type { ModelConfig } from "./config.ts";
+import { type ModelPrice, PRICES, priceOf } from "./prices.ts";
 import type { Provider } from "./provider.ts";
 import type { Effort, ModelRequest, ModelResult, Tier } from "./types.ts";
 
@@ -6,17 +7,20 @@ export interface ModelClientOptions {
   /** By name, as the configuration refers to them. */
   providers: Record<string, Provider>;
   config: ModelConfig;
+  /** Defaults to the published prices. A model that is not in the table cannot be configured. */
+  prices?: Readonly<Record<string, ModelPrice>>;
 }
 
 export interface ModelClient {
   call(request: ModelRequest): Promise<ModelResult<string>>;
 }
 
-/** A tier with its provider found, so a call never has to look one up and fail. */
+/** A tier with its provider and its price found, so a call never has to look one up and fail. */
 interface ResolvedTier {
   provider: Provider;
   model: string;
   effort: Effort;
+  price: ModelPrice;
 }
 
 function resolveTiers(options: ModelClientOptions): Record<Tier, ResolvedTier> {
@@ -26,7 +30,12 @@ function resolveTiers(options: ModelClientOptions): Record<Tier, ResolvedTier> {
     if (!provider) {
       throw new Error(`tier "${tier}" uses the provider "${name}", which was not supplied`);
     }
-    return { provider, model, effort };
+    // No price, no call: a model that cannot be priced cannot be capped.
+    const price = priceOf(model, options.prices ?? PRICES);
+    if (!price) {
+      throw new Error(`tier "${tier}" uses the model "${model}", which has no price`);
+    }
+    return { provider, model, effort, price };
   };
   return { small: resolve("small"), mid: resolve("mid"), top: resolve("top") };
 }
