@@ -72,6 +72,17 @@ describe("an SDK error becomes a failure reason, by its class", () => {
     expect(failureOf(new Anthropic.APIConnectionTimeoutError()).reason).toBe("timeout");
   });
 
+  it("is an authentication failure when no credentials could be found at all", () => {
+    // Found by running the live check with no key: the SDK raises this before
+    // any request, and it is not an API error. Retrying cannot help.
+    const failure = failureOf(
+      new Anthropic.CredentialsError("Could not resolve authentication method."),
+    );
+
+    expect(failure.reason).toBe("authentication");
+    expect(RETRYABLE[failure.reason]).toBe(false);
+  });
+
   it("is aborted when the caller cancelled", () => {
     expect(failureOf(new Anthropic.APIUserAbortError()).reason).toBe("aborted");
   });

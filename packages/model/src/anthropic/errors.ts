@@ -68,6 +68,8 @@ function reasonOf(error: unknown): ProviderFailureReason {
     // No status: the error arrived inside a stream. Its type is all there is.
     return byType(error.type);
   }
+  // No credentials could be found. Raised before any request, and not an API error.
+  if (error instanceof Anthropic.CredentialsError) return "authentication";
   // The SDK reports a connection lost mid-stream as a plain error.
   return "connection";
 }
