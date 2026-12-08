@@ -74,7 +74,7 @@ types, configuration
 
 - [x] Task 9: The request the SDK is given
 - [x] Task 10: The response, usage and stop reasons
-- [ ] Task 11: Errors, cancellation and the key
+- [x] Task 11: Errors, cancellation and the key
 - [ ] Task 12: The real SDK against recorded responses
 
 ### Checkpoint D: the adapter speaks the documented protocol

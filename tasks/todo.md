@@ -263,14 +263,14 @@ Paths are under `packages/model/src/` unless they start with `packages/` or are 
 
 **Acceptance criteria:**
 
-- [ ] Each SDK error class maps to its failure reason and its retryable flag, by class and never by message text (SC 13)
-- [ ] An error raised during a stream, which carries no HTTP status, is classified by its error type
-- [ ] Firing the abort signal gives `failed` with `aborted` (SC 14)
-- [ ] A key planted in an error message is removed before the message is returned (SC 15)
+- [x] Each SDK error class maps to its failure reason and its retryable flag, by class and never by message text (SC 13)
+- [x] An error raised during a stream, which carries no HTTP status, is classified by its error type
+- [x] Firing the abort signal gives `failed` with `aborted` (SC 14)
+- [x] A key planted in an error message is removed before the message is returned (SC 15)
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm vitest run packages/model/src/anthropic/errors.test.ts`
+- [x] Tests pass: `pnpm vitest run packages/model/src/anthropic/errors.test.ts`
 
 **Dependencies:** Task 9
 

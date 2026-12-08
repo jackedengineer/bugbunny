@@ -117,6 +117,8 @@ export const FAILURE_REASONS = [
   "context-too-large",
   "unexpected-stop",
   "authentication",
+  // The account cannot pay: no credit, or its spend cap is reached. Waiting does not help.
+  "billing",
   "rate-limited",
   "overloaded",
   "invalid-request",
@@ -138,6 +140,7 @@ export const RETRYABLE: Record<FailureReason, boolean> = {
   "context-too-large": false,
   "unexpected-stop": false,
   authentication: false,
+  billing: false,
   "rate-limited": true,
   overloaded: true,
   "invalid-request": false,
