@@ -53,7 +53,7 @@ types, configuration
 ### Phase 2: Money
 
 - [x] Task 3: Price table and the cost of a call
-- [ ] Task 4: The worst-case cost of a request
+- [x] Task 4: The worst-case cost of a request
 - [ ] Task 5: The budget
 - [ ] Task 6: The usage ledger and the shared usage record
 

@@ -99,13 +99,13 @@ Paths are under `packages/model/src/` unless they start with `packages/` or are 
 
 **Acceptance criteria:**
 
-- [ ] The input bound counts every byte of the system prompt, the messages, the tool definitions and the output schema as one token, plus a stated overhead
-- [ ] The bound uses the dearest rate that could apply: the cache-write rate when caching is on, and the high rate card when the bound passes the threshold
-- [ ] For generated requests and any usage they could produce, the bound is never below the real cost (SC 18)
+- [x] The input bound counts every byte of the system prompt, the messages, the tool definitions and the output schema as one token, plus a stated overhead
+- [x] The bound uses the dearest rate that could apply: the cache-write rate when caching is on, and the high rate card when the bound passes the threshold
+- [x] For generated requests and any usage they could produce, the bound is never below the real cost (SC 18)
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm vitest run packages/model/src/prices.test.ts`
+- [x] Tests pass: `pnpm vitest run packages/model/src/prices.test.ts`
 
 **Dependencies:** Task 3
 
