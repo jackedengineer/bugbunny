@@ -155,7 +155,7 @@ function splitCodeSpans(line: string): Piece[] {
 }
 
 /** The address as it may be written into a link, or null when it may not be linked. */
-function allowedAddress(address: string, allowedHosts: readonly string[]): string | null {
+export function allowedAddress(address: string, allowedHosts: readonly string[]): string | null {
   if (!/^https:\/\//i.test(address)) return null;
   let url: URL;
   try {

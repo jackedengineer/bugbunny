@@ -72,7 +72,7 @@ export type UsageRecord = z.infer<typeof UsageRecord>;
 export const RunStatus = z.enum(["complete", "partial", "skipped", "failed"]);
 export type RunStatus = z.infer<typeof RunStatus>;
 
-const CommitSha = z.string().regex(/^[0-9a-f]{40}([0-9a-f]{24})?$/, {
+export const CommitSha = z.string().regex(/^[0-9a-f]{40}([0-9a-f]{24})?$/, {
   message: "must be a full commit hash",
 });
 // The id is null when the run failed before the ref could be resolved.

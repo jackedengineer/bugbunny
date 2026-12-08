@@ -112,6 +112,7 @@ export function review(
   options?: {
     signal?: AbortSignal; // lets the caller stop a run, for example on a newer push
     stageTimeoutMs?: number; // how long one stage may run; five minutes by default
+    allowedLinkHosts?: readonly string[]; // hosts the verdict may link to; none by default
   },
 ): Promise<RunResult>;
 

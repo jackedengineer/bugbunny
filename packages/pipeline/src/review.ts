@@ -19,6 +19,7 @@ import { gateDecide, gateIntake, tally } from "./gate/run-gate.ts";
 import { loadSuppressionStore, NO_SUPPRESSIONS } from "./gate/suppression.ts";
 import type { GateDecision } from "./gate/types.ts";
 import { mergeBase, resolveCommit } from "./git/refs.ts";
+import { renderVerdict } from "./render/verdict.ts";
 import { errorText, runChecksAndFinders, runVerifier } from "./run-stages.ts";
 import { createGitRuntime } from "./runtime/git-runtime.ts";
 import type { Depth, StageContext, Stages } from "./stages.ts";
@@ -49,6 +50,8 @@ export interface ReviewOptions {
   signal?: AbortSignal;
   /** How long one stage may run before the run goes on without it. Five minutes by default. */
   stageTimeoutMs?: number;
+  /** Hosts the verdict may link to, for example where evidence is stored. None by default. */
+  allowedLinkHosts?: readonly string[];
 }
 
 export type Review = (
@@ -59,27 +62,6 @@ export type Review = (
 
 const DEPTHS: readonly Depth[] = ["skip", "standard", "deep"];
 const DEFAULT_STAGE_TIMEOUT_MS = 5 * 60 * 1000;
-
-/**
- * Stands in for the verdict until the renderer exists. It prints nothing a
- * model wrote: only fields the contract constrains to a safe shape.
- */
-function interimVerdict(status: RunStatus, reasons: string[], findings: Finding[]): string {
-  const listed = findings.map(
-    (finding) =>
-      `- ${finding.severity}, ${finding.category}, ${finding.location.path}:${finding.location.line}`,
-  );
-  const count = `${findings.length} ${findings.length === 1 ? "finding" : "findings"}`;
-  if (status === "skipped") return `Nothing to review: ${reasons.join("; ")}`;
-  // A run that did not complete must never read as a clean bill of health.
-  if (status !== "complete") {
-    return [
-      `Review incomplete: ${reasons.join("; ")}`,
-      ...(listed.length ? [count, ...listed] : []),
-    ].join("\n");
-  }
-  return listed.length === 0 ? "All clear" : [count, ...listed].join("\n");
-}
 
 /**
  * Builds a `review` function around its dependencies. Tests inject a fixed
@@ -137,7 +119,18 @@ export function createReview(deps: ReviewDeps): Review {
         status,
         findings,
         heldBack,
-        verdictMarkdown: interimVerdict(status, reasons, findings),
+        verdictMarkdown: renderVerdict(
+          {
+            status,
+            findings,
+            heldBack,
+            reasons,
+            head: refs.head.sha,
+            filesReviewed,
+            filesNotReviewed,
+          },
+          { allowedLinkHosts: options.allowedLinkHosts ?? [] },
+        ),
         report: {
           runId,
           status,
@@ -215,7 +208,11 @@ export function createReview(deps: ReviewDeps): Review {
     });
     const partialReasons =
       filesNotReviewed.length > 0
-        ? [`the change is over the size limit; not reviewed: ${filesNotReviewed.join(", ")}`]
+        ? [
+            `the change is over the size limit; ${filesNotReviewed.length} ${
+              filesNotReviewed.length === 1 ? "file was" : "files were"
+            } not reviewed`,
+          ]
         : [];
 
     const runtime = createGitRuntime({

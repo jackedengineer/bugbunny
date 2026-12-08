@@ -93,7 +93,7 @@ contracts (shared)
 ### Phase 5: Output and command line
 
 - [x] Task 19: Sanitiser
-- [ ] Task 20: Verdict renderer
+- [x] Task 20: Verdict renderer
 - [ ] Task 21: Output files and run report
 - [ ] Task 22: Command line
 

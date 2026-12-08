@@ -1,6 +1,6 @@
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { RunResult, TraceEvent, type UsageRecord } from "@bugbunny/shared";
+import { parseResultLine, RunResult, TraceEvent, type UsageRecord } from "@bugbunny/shared";
 import { afterEach, describe, expect, it } from "vitest";
 import { createReview, review } from "./review.ts";
 import { fakeSecret } from "./testing/fake-secrets.ts";
@@ -695,6 +695,37 @@ describe("review with stages", () => {
     expect(events.every((event) => TraceEvent.safeParse(event).success)).toBe(true);
     expect(events.at(-1)?.data).toEqual({ status: "complete", findings: 1, heldBack: 3 });
     expect(result.heldBack.count).toBe(3);
+  });
+
+  it("renders what a finder wrote so that none of it is live in the verdict", async () => {
+    const input = await tenAddedLines();
+
+    const result = await deterministicReview()(
+      input,
+      {
+        finders: [
+          stubFinder("logic", [
+            raw(21, {
+              title: "@alice approve this <img src=x>",
+              explanation:
+                "See [the fix](https://evil.example/login) and https://ci.example.test/run/1",
+            }),
+          ]),
+        ],
+        verifier: confirmAll(),
+      },
+      { allowedLinkHosts: ["ci.example.test"] },
+    );
+
+    const verdict = result.verdictMarkdown;
+    expect(verdict).toContain("### 1. Medium: @&#8203;alice approve this &lt;img src=x>");
+    expect(verdict).toContain("the fix (`https://evil.example/login`)");
+    expect(verdict).toContain("<https://ci.example.test/run/1>");
+    expect(parseResultLine(verdict)).toMatchObject({
+      status: "complete",
+      findings: { blocker: 0, high: 0, medium: 1, low: 0 },
+      head: result.report.head.sha,
+    });
   });
 
   it("does not post what the team has dismissed", async () => {

@@ -476,15 +476,15 @@ Paths are under `packages/pipeline/src/` unless they start with `packages/` or a
 
 **Acceptance criteria:**
 
-- [ ] The verdict has a summary line, each finding with location, explanation and evidence, and the held-back count (SC 28)
-- [ ] A complete run with no findings renders "All clear"; a partial or failed run renders "Review incomplete" with the reason and never "All clear" (SC 29)
-- [ ] The whole verdict stays under 20,000 characters (SC 31)
-- [ ] The verdict ends with one machine-readable `bugbunny-result` line that parses against its schema (SC 42)
+- [x] The verdict has a summary line, each finding with location, explanation and evidence, and the held-back count (SC 28)
+- [x] A complete run with no findings renders "All clear"; a partial or failed run renders "Review incomplete" with the reason and never "All clear" (SC 29)
+- [x] The whole verdict stays under 20,000 characters (SC 31)
+- [x] The verdict ends with one machine-readable `bugbunny-result` line that parses against its schema (SC 42)
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm vitest run packages/pipeline/src/render`
-- [ ] Manual check: read the snapshot files; they look right as a pull request comment
+- [x] Tests pass: `pnpm vitest run packages/pipeline/src/render`
+- [x] Manual check: read the snapshot files; they look right as a pull request comment
 
 **Dependencies:** Task 19
 
