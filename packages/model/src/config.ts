@@ -1,15 +1,23 @@
-import type { Effort, Tier } from "./types.ts";
+import { z } from "zod";
+import { EFFORTS } from "./types.ts";
 
-export interface TierConfig {
+/** Which model plays a tier, and how hard it is asked to think. */
+export const TierConfig = z.strictObject({
   /** The name of a provider given to the client. */
-  provider: string;
-  model: string;
-  effort: Effort;
-}
+  provider: z.string().min(1),
+  model: z.string().min(1),
+  effort: z.enum(EFFORTS),
+});
+export type TierConfig = z.infer<typeof TierConfig>;
 
-export interface ModelConfig {
-  tiers: Record<Tier, TierConfig>;
-}
+/**
+ * Every tier must be configured, and there are no others: a request can only
+ * name a tier that is guaranteed to resolve.
+ */
+export const ModelConfig = z.strictObject({
+  tiers: z.strictObject({ small: TierConfig, mid: TierConfig, top: TierConfig }),
+});
+export type ModelConfig = z.infer<typeof ModelConfig>;
 
 /**
  * A starting hypothesis, not a finding: the cheap model sorts, the middle one

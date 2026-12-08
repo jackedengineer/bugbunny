@@ -49,13 +49,13 @@ Paths are under `packages/model/src/` unless they start with `packages/` or are 
 
 **Acceptance criteria:**
 
-- [ ] A user message can hold only text and tool results; an assistant message only text, tool calls and opaque blocks. A test of the types proves the wrong combinations do not compile
-- [ ] `ModelConfig` parses with zod and names a provider, a model and an effort for each of the three tiers. The defaults are Claude Haiku 5.5 at low, Claude Sonnet 5.5 at medium and Claude Opus 5.5 at high
-- [ ] Creating a client fails, with a message that names the tier, when a tier names a provider that was not supplied (SC 2, first half)
+- [x] A user message can hold only text and tool results; an assistant message only text, tool calls and opaque blocks. A test of the types proves the wrong combinations do not compile
+- [x] `ModelConfig` parses with zod and names a provider, a model and an effort for each of the three tiers. The defaults are Claude Haiku 5.5 at low, Claude Sonnet 5.5 at medium and Claude Opus 5.5 at high
+- [x] Creating a client fails, with a message that names the tier, when a tier names a provider that was not supplied (SC 2, first half)
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm vitest run packages/model/src/config.test.ts packages/model/src/types.test.ts`
+- [x] Tests pass: `pnpm vitest run packages/model/src/config.test.ts packages/model/src/types.test.ts`
 
 **Dependencies:** Task 1
 

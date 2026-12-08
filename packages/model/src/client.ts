@@ -1,6 +1,6 @@
 import type { ModelConfig } from "./config.ts";
 import type { Provider } from "./provider.ts";
-import type { ModelRequest, ModelResult } from "./types.ts";
+import type { Effort, ModelRequest, ModelResult, Tier } from "./types.ts";
 
 export interface ModelClientOptions {
   /** By name, as the configuration refers to them. */
@@ -12,12 +12,37 @@ export interface ModelClient {
   call(request: ModelRequest): Promise<ModelResult<string>>;
 }
 
+/** A tier with its provider found, so a call never has to look one up and fail. */
+interface ResolvedTier {
+  provider: Provider;
+  model: string;
+  effort: Effort;
+}
+
+function resolveTiers(options: ModelClientOptions): Record<Tier, ResolvedTier> {
+  const resolve = (tier: Tier): ResolvedTier => {
+    const { provider: name, model, effort } = options.config.tiers[tier];
+    const provider = options.providers[name];
+    if (!provider) {
+      throw new Error(`tier "${tier}" uses the provider "${name}", which was not supplied`);
+    }
+    return { provider, model, effort };
+  };
+  return { small: resolve("small"), mid: resolve("mid"), top: resolve("top") };
+}
+
+/**
+ * Creates the one object every model call goes through. A configuration that
+ * could not work is rejected here, when the client is made, and not later in
+ * the middle of a review.
+ */
 export function createModelClient(options: ModelClientOptions): ModelClient {
+  const tiers = resolveTiers(options);
+
   return {
     async call(request) {
-      const tier = options.config.tiers[request.tier];
-      const provider = options.providers[tier.provider];
-      if (!provider) throw new Error(`no provider named ${tier.provider}`);
+      const tier = tiers[request.tier];
+      const { provider } = tier;
 
       const response = await provider.send({
         model: tier.model,
