@@ -119,14 +119,14 @@ Paths are under `packages/model/src/` unless they start with `packages/` or are 
 
 **Acceptance criteria:**
 
-- [ ] A reservation larger than what remains is refused and changes nothing
-- [ ] Settling charges the real cost and releases the rest of the reservation
-- [ ] Over random sequences of reservations and settlements, with several in flight at once, the amount spent never exceeds the limit (SC 20)
-- [ ] An unlimited budget never refuses and still counts what was spent
+- [x] A reservation larger than what remains is refused and changes nothing
+- [x] Settling charges the real cost and releases the rest of the reservation
+- [x] Over random sequences of reservations and settlements, with several in flight at once, the amount spent never exceeds the limit (SC 20)
+- [x] An unlimited budget never refuses and still counts what was spent
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm vitest run packages/model/src/budget.test.ts`
+- [x] Tests pass: `pnpm vitest run packages/model/src/budget.test.ts`
 
 **Dependencies:** Task 3
 
