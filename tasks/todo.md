@@ -518,14 +518,14 @@ Paths are under `packages/pipeline/src/` unless they start with `packages/` or a
 
 **Acceptance criteria:**
 
-- [ ] `review --repo <path> --base <ref> --head <ref>` prints the verdict and writes the output files (SC 35)
-- [ ] Exit codes: 0 for nothing at or above `--fail-on`, 1 for at least one, 2 for a usage error or failed run (SC 36)
-- [ ] `--json` prints only the `RunResult` on standard output (SC 37)
+- [x] `review --repo <path> --base <ref> --head <ref>` prints the verdict and writes the output files (SC 35)
+- [x] Exit codes: 0 for nothing at or above `--fail-on`, 1 for at least one, 2 for a usage error or failed run (SC 36)
+- [x] `--json` prints only the `RunResult` on standard output (SC 37)
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm vitest run packages/pipeline/src/cli.test.ts`
-- [ ] Manual check: `node packages/pipeline/src/cli.ts review --repo . --base HEAD~1 --head HEAD` prints a verdict
+- [x] Tests pass: `pnpm vitest run packages/pipeline/src/cli.test.ts`
+- [x] Manual check: `node packages/pipeline/src/cli.ts review --repo . --base HEAD~1 --head HEAD` prints a verdict
 
 **Dependencies:** Task 21
 
