@@ -1,3 +1,4 @@
+export { type AnthropicProviderOptions, createAnthropicProvider } from "./anthropic/provider.ts";
 export { type BoundedRequest, inputTokenBound, worstCaseCost } from "./bound.ts";
 export { type Budget, createBudget, type Reservation, unlimitedBudget } from "./budget.ts";
 export {

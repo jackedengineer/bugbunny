@@ -1,0 +1,48 @@
+{
+  "source": "hand-written",
+  "note": "Written by hand from the documented streaming format on 2026-12-08. Not yet replaced by a recording from the live API.",
+  "response": {
+    "status": 200,
+    "headers": {
+      "request-id": "req_refusal"
+    },
+    "events": [
+      {
+        "type": "message_start",
+        "message": {
+          "id": "msg_01HandWritten",
+          "type": "message",
+          "role": "assistant",
+          "model": "claude-opus-5-5",
+          "content": [],
+          "stop_reason": null,
+          "stop_sequence": null,
+          "usage": {
+            "input_tokens": 880,
+            "cache_creation_input_tokens": 0,
+            "cache_read_input_tokens": 0,
+            "output_tokens": 1
+          }
+        }
+      },
+      {
+        "type": "message_delta",
+        "delta": {
+          "stop_reason": "refusal",
+          "stop_sequence": null,
+          "stop_details": {
+            "type": "refusal",
+            "category": "cyber",
+            "explanation": "This request was declined."
+          }
+        },
+        "usage": {
+          "output_tokens": 1
+        }
+      },
+      {
+        "type": "message_stop"
+      }
+    ]
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "source": "hand-written",
+  "note": "Written by hand from the documented streaming format on 2026-12-08. Not yet replaced by a recording from the live API.",
+  "response": {
+    "status": 401,
+    "headers": {
+      "request-id": "req_error"
+    },
+    "body": {
+      "type": "error",
+      "error": {
+        "type": "authentication_error",
+        "message": "invalid x-api-key"
+      },
+      "request_id": "req_error"
+    }
+  }
+}

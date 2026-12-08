@@ -221,14 +221,14 @@ Paths are under `packages/model/src/` unless they start with `packages/` or are 
 
 **Acceptance criteria:**
 
-- [ ] The parameters carry the model id, `max_tokens`, the effort under `output_config`, the system prompt, each tool with `strict: true` and a schema that forbids extra properties, and the output format when a schema is given (SC 6)
-- [ ] They never carry a sampling parameter, a thinking budget, a forced tool choice or an assistant prefill (SC 7)
-- [ ] `prefix` marks the end of the system prompt for caching, `conversation` adds automatic caching, `off` marks nothing (SC 8)
-- [ ] Text, tool calls, tool results and opaque blocks in the conversation are translated; an opaque block from another provider is refused
+- [x] The parameters carry the model id, `max_tokens`, the effort under `output_config`, the system prompt, each tool with `strict: true` and a schema that forbids extra properties, and the output format when a schema is given (SC 6)
+- [x] They never carry a sampling parameter, a thinking budget, a forced tool choice or an assistant prefill (SC 7)
+- [x] `prefix` marks the end of the system prompt for caching, `conversation` adds automatic caching, `off` marks nothing (SC 8)
+- [x] Text, tool calls, tool results and opaque blocks in the conversation are translated; an opaque block from another provider is refused
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm vitest run packages/model/src/anthropic/request.test.ts`
+- [x] Tests pass: `pnpm vitest run packages/model/src/anthropic/request.test.ts`
 
 **Dependencies:** Task 2
 
@@ -242,14 +242,14 @@ Paths are under `packages/model/src/` unless they start with `packages/` or are 
 
 **Acceptance criteria:**
 
-- [ ] Usage is read as uncached, cache-read, cache-write and output tokens (SC 9)
-- [ ] `refusal` becomes `refused` with its category, which may be null, and its content is not returned as an answer (SC 10)
-- [ ] `end_turn`, `tool_use`, `max_tokens`, `model_context_window_exceeded` and any other stop reason map as the spec says (SC 11)
-- [ ] A thinking block becomes an opaque block and, translated back by Task 9's code, is identical to what arrived (SC 4, SC 12)
+- [x] Usage is read as uncached, cache-read, cache-write and output tokens (SC 9)
+- [x] `refusal` becomes `refused` with its category, which may be null, and its content is not returned as an answer (SC 10)
+- [x] `end_turn`, `tool_use`, `max_tokens`, `model_context_window_exceeded` and any other stop reason map as the spec says (SC 11)
+- [x] A thinking block becomes an opaque block and, translated back by Task 9's code, is identical to what arrived (SC 4, SC 12)
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm vitest run packages/model/src/anthropic/response.test.ts`
+- [x] Tests pass: `pnpm vitest run packages/model/src/anthropic/response.test.ts`
 
 **Dependencies:** Task 9
 
@@ -263,14 +263,14 @@ Paths are under `packages/model/src/` unless they start with `packages/` or are 
 
 **Acceptance criteria:**
 
-- [ ] Each SDK error class maps to its failure reason and its retryable flag, by class and never by message text (SC 13)
-- [ ] An error raised during a stream, which carries no HTTP status, is classified by its error type
-- [ ] Firing the abort signal gives `failed` with `aborted` (SC 14)
-- [ ] A key planted in an error message is removed before the message is returned (SC 15)
+- [x] Each SDK error class maps to its failure reason and its retryable flag, by class and never by message text (SC 13)
+- [x] An error raised during a stream, which carries no HTTP status, is classified by its error type
+- [x] Firing the abort signal gives `failed` with `aborted` (SC 14)
+- [x] A key planted in an error message is removed before the message is returned (SC 15)
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm vitest run packages/model/src/anthropic/errors.test.ts`
+- [x] Tests pass: `pnpm vitest run packages/model/src/anthropic/errors.test.ts`
 
 **Dependencies:** Task 9
 
@@ -284,15 +284,15 @@ Paths are under `packages/model/src/` unless they start with `packages/` or are 
 
 **Acceptance criteria:**
 
-- [ ] `createAnthropicProvider` calls `client.messages.stream(...).finalMessage()` and returns a provider response for a text answer, a tool call, a refusal, a truncated answer, and each recorded error
-- [ ] The tests assert the JSON body the SDK actually sent, for criteria 6, 7 and 8
-- [ ] A request with no recording fails the test, and no test opens a network connection (SC 25)
-- [ ] A key given to the provider appears in no result, usage record or call event (SC 15)
-- [ ] Each recording file says whether it was recorded from the live API or written by hand
+- [x] `createAnthropicProvider` calls `client.messages.stream(...).finalMessage()` and returns a provider response for a text answer, a tool call, a refusal, a truncated answer, and each recorded error
+- [x] The tests assert the JSON body the SDK actually sent, for criteria 6, 7 and 8
+- [x] A request with no recording fails the test, and no test opens a network connection (SC 25)
+- [x] A key given to the provider appears in no result, usage record or call event (SC 15)
+- [x] Each recording file says whether it was recorded from the live API or written by hand
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm vitest run packages/model/src/anthropic`
+- [x] Tests pass: `pnpm vitest run packages/model/src/anthropic`
 
 **Dependencies:** Tasks 7, 9, 10, 11
 
@@ -302,8 +302,8 @@ Paths are under `packages/model/src/` unless they start with `packages/` or are 
 
 ## Checkpoint D: the adapter speaks the documented protocol
 
-- [ ] All tests pass
-- [ ] The real SDK, fed recorded responses, produces every outcome; an unrecorded request fails the test
+- [x] All tests pass
+- [x] The real SDK, fed recorded responses, produces every outcome; an unrecorded request fails the test
 
 ---
 
