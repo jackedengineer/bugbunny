@@ -1,6 +1,6 @@
 # Spec: review-pipeline — V1
 
-**Status:** approved by the owner on 2026-11-24, amended with the owner's approval on 2026-12-07 (pre-existing check, result line) and 2026-12-08 (checks run on a skipped change) · **Module id:** `review-pipeline` · **Depends on:** nothing
+**Status:** approved by the owner on 2026-11-24, amended with the owner's approval on 2026-12-07 (pre-existing check, result line) and 2026-12-08 (checks run on a skipped change). **Built:** all six phases were finished on 2026-12-08; what differs from the approved text is listed under [As built](#as-built) · **Module id:** `review-pipeline` · **Depends on:** nothing
 
 ## Assumptions
 
@@ -43,7 +43,7 @@ Given a repository and two refs, `review-pipeline` works out what changed, runs 
 | Tests        | Vitest 5                                                                                                                                                                                                        |
 | Lint, format | Biome 2.6                                                                                                                                                                                                       |
 | Git          | The `git` binary, called with `execFile` and fixed arguments                                                                                                                                                    |
-| New dev deps | `@types/node`, `@vitest/coverage-v8`                                                                                                                                                                            |
+| New dev deps | `@types/node`, `@vitest/coverage-v8`; `micromark` and `micromark-extension-gfm`, used only by the tests that render sanitised text                                                                              |
 | Runtime deps | zod only. Argument parsing uses Node's `util.parseArgs`. Glob matching is a small matcher in `runtime/glob.ts`: Node's `path.matchesGlob` skips dot-directories such as `.github`, which a code search must see |
 
 ## Commands
@@ -69,8 +69,10 @@ pnpm vitest run packages/pipeline packages/shared
 ```
 
 ```bash
-pnpm vitest run --coverage packages/pipeline
+pnpm test:coverage
 ```
+
+This is what CI runs: every test, with the coverage floors enforced.
 
 ```bash
 node packages/pipeline/src/cli.ts review --repo . --base main --head HEAD
@@ -83,19 +85,25 @@ packages/shared/src/        contracts other modules import
   finding.ts                Candidate, Finding, Evidence, Location (exists; extended here)
   run.ts                    ReviewInput, RunResult, RunReport, UsageRecord
   trace.ts                  trace event envelope and the pipeline's own events
+  result-line.ts            the machine-readable last line of a verdict: schema, writer, reader
 
 packages/pipeline/src/
-  review.ts                 review(input, stages): the only public entry point
+  review.ts                 review(input, stages, options): the only public entry point
   stages.ts                 TriageStage, Check, Finder, Verifier, StageContext
+  run-stages.ts             runs checks, finders and the verifier so that none can fail the run
+  usage.ts                  sums the usage records stages return
   diff/                     refs -> ChangeSet: files, hunks, exclusions, risk tags
   runtime/                  Runtime interface, GitRuntime, path validation
   checks/                   secret scan
   triage/                   default rule-based triage
   gate/                     location check, merge, threshold, suppression, cap
   render/                   verdict Markdown, sanitiser
+  output/                   the four files a run writes
   trace/                    JSONL writer
   cli.ts                    command line entry
-  testing/                  fixture-repository builder, stub stages (exported for other modules' tests)
+  testing/                  fixture-repository builder, stub stages, hostile text (for tests, here and in other modules)
+  bench.test.ts             the 150-file benchmark
+  criteria.test.ts          checks the table that maps each success criterion to a test
 
 Tests sit beside the file they test: gate/threshold.ts, gate/threshold.test.ts.
 ```
@@ -122,6 +130,7 @@ export interface ReviewInput {
   head: string;
   outDir?: string; // findings.json, verdict.md, report.json, trace.jsonl are written here
   gate?: Partial<GateConfig>;
+  limits?: Partial<Limits>; // the size limit: 150 files and 4,000 changed lines by default
 }
 
 export interface Stages {
@@ -137,9 +146,10 @@ export interface Runtime {
     path: string,
     opts?: { ref?: "head" | "base"; startLine?: number; endLine?: number },
   ): Promise<FileRead>;
-  listDir(path: string): Promise<DirEntry[]>;
-  glob(pattern: string, opts?: { maxResults?: number }): Promise<string[]>;
-  grep(pattern: string, opts?: { glob?: string; maxResults?: number }): Promise<GrepHit[]>;
+  // Each result says whether it was cut at a limit, or why it failed.
+  listDir(path: string): Promise<DirListing>;
+  glob(pattern: string, opts?: { maxResults?: number }): Promise<GlobResult>;
+  grep(pattern: string, opts?: { glob?: string; maxResults?: number }): Promise<GrepResult>;
 }
 
 export interface StageContext {
@@ -360,6 +370,8 @@ Each is a test or a measurable check.
 - **A repository configuration file.** V1 takes options from the caller. A config file must be read from the base side and needs its own design. Its trust anchor cannot be branch protection, which solo repositories rarely have.
 - **Suppression by similarity to past dismissals.** V1 matches exact fingerprints and categories from a JSON file. Embeddings come with the hosted store.
 - **Dropping cleanup-only findings by default** (style, formatting, anything CI enforces), through a default list of category areas in the gate configuration. Parked from the same source.
+- **Triage that looks at what changed, not only where.** Path rules send 40 to 50% of real commits deep, mostly for version bumps in `package.json`, pinned-action bumps in CI workflows and the word `middleware` (experiment 001). Narrowing them trades cost against missed bugs, which needs `eval-harness` to measure. An input to the `review-agents` spec.
+- **A different exit code for a partial run.** The command exits 0 for a partial run with no finding at the threshold, as criterion 36 is written. A CI job that gates on the exit code alone would pass a review that did not finish.
 - **Secret scan of files whose lines are not loaded.** The scan reads the added lines the change set loads. It does not see excluded files (lockfiles, generated or vendored code) or files left out by the size limit. Found while building Task 18. Closing it means loading added lines for those files without handing them to the finders.
 - **Windows.** Path handling is POSIX only.
 - **Other version control systems.**
@@ -374,6 +386,26 @@ The open questions in the draft were settled when the owner approved the spec on
 4. **Gate defaults start at a confidence floor of 0.7 and a cap of 5.** Both are placeholders until `eval-harness` can tune them.
 5. **The product is named `bugbunny`.** The owner chose the name on 2026-12-07, replacing the working name `review-qa`. It is the package scope and the command name. The module id `review-qa-loop` keeps its name: module ids are fixed by the capability map and describe the review and QA loop, not the product.
 6. **A pre-existing check and a machine-readable result line join V1.** Adopted on 2026-12-07 from the Claude Ship teardown (`docs/research/claude-ship-takeaways.md`). The check holds back findings on code the change did not touch, unless the finding names the changed line that causes it; ADR-0006 records why. It adds a gate step, a `holdBackPreExisting` gate setting that defaults to on, and an optional `causedBy` location on candidates and findings. Labelling pre-existing findings in the verdict when the setting is off is not in V1.
+
+## As built
+
+The module was built between 2026-11-24 and 2026-12-08. This is where the result differs from, or goes beyond, the approved text. Items marked **owner** changed something the owner approves; the rest are choices within the approved scope.
+
+1. **Criterion 12 was amended** (**owner**, approved 2026-12-08). Deterministic checks run on a change that triage skips. Before, a key pasted into a README in a documentation-only change was missed.
+2. **`review()` takes a third argument.** `signal` stops a run, `stageTimeoutMs` is how long one stage may run (five minutes by default), `allowedLinkHosts` is where a verdict may link. The stage deadline was first planned as a field of the shared `Limits` contract and made a caller option instead, which left the contract alone.
+3. **Raw HTML is escaped, not removed** (**owner**: the wording of criterion 30 still says "removed"). Every `<` and `&` outside code is written as a character reference, so the text is shown and nothing is live. Removal can be defeated by a nested tag and mangles text such as `a < b`. An image becomes its description followed by its address as code.
+4. **The sanitiser does more than criterion 30 lists.** It also stops untrusted text from adding a heading, a link definition, a table or inline maths, breaks issue references as it does mentions, and removes invisible and direction-changing characters. Five of these came from rendering its output with a real Markdown renderer, which found ways through that the hand-written tests had not (the commit message of Task 19 lists them).
+5. **No link is allowed by default.** The allowlist of criterion 30 starts empty; a caller names the hosts.
+6. **Documentation is reviewed last when a change is over the size limit.** Criterion 4 says "in risk order"; the order is high-risk paths, API routes, other code, then documentation. Found and fixed in experiment 001.
+7. **The result line's schema is in `packages/shared`** (`result-line.ts`), with a writer and a reader, as criterion 42 asks for a published schema. The reader takes the last line of a verdict only, so a look-alike line planted in a finding is ignored.
+8. **A run whose files cannot be written is reported as failed.** The output directory is created before any work is done.
+9. **`findings.json` holds** the run id, the status, the findings, the held-back counts and the snapshots after each stage. The verdict and the report have files of their own.
+10. **The command has three options beyond the spec:** `--out` (default `.bugbunny`), `--suppressions` and `--link-host`.
+11. **Usage is summed per stage, tier and model,** not per tier alone, so a report can say what each stage cost.
+12. **Runtime results carry their own flags.** `listDir`, `glob` and `grep` return an object that says whether the result was cut or why it failed, not a bare list.
+13. **The benchmark target stands.** Criterion 39 was provisional; the measured figure is about 1.2 seconds against 5.
+
+Evidence that it works: [`packages/pipeline/README.md`](../packages/pipeline/README.md) maps each of the 43 criteria to a test, and [`docs/experiments/001-pipeline-on-real-repos.md`](../docs/experiments/001-pipeline-on-real-repos.md) records 416 real commits reviewed without a failure.
 
 ## Open Questions
 

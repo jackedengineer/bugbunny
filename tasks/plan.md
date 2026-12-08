@@ -105,11 +105,11 @@ contracts (shared)
 
 - [x] Task 23: Coverage floor in CI and the trace-explains-why test
 - [x] Task 24: Performance benchmark and runs on real repositories
-- [ ] Task 25: Close-out
+- [x] Task 25: Close-out
 
 ### Checkpoint: Complete (owner review)
 
-- [ ] All 39 success criteria pass, each mapped to a test
+- [x] All 43 success criteria pass, each mapped to a test (39 in the approved spec, 4 added on 2026-12-07)
 - [ ] Owner reviews the module before the next spec starts
 
 ## Success criteria coverage

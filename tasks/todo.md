@@ -591,13 +591,13 @@ Paths are under `packages/pipeline/src/` unless they start with `packages/` or a
 
 **Acceptance criteria:**
 
-- [ ] The spec is updated for anything that changed during the build
-- [ ] The root README status and layout are current
-- [ ] Draft material that this module absorbed is removed from `docs/drafts/`
+- [x] The spec is updated for anything that changed during the build
+- [x] The root README status and layout are current
+- [x] Draft material that this module absorbed is removed from `docs/drafts/`
 
 **Verification:**
 
-- [ ] Manual check: every link in the README and the spec resolves
+- [x] Manual check: every link in the README and the spec resolves
 
 **Dependencies:** Task 24
 
@@ -607,6 +607,6 @@ Paths are under `packages/pipeline/src/` unless they start with `packages/` or a
 
 ## Checkpoint: Complete (owner review)
 
-- [ ] All 39 success criteria pass
+- [x] All 43 success criteria pass (39 in the approved spec, 4 added on 2026-12-07)
 - [ ] Lint, typecheck, tests and the coverage floor pass in CI
 - [ ] **Owner reviews the module** before the next module spec is written

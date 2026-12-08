@@ -2,6 +2,10 @@
 
 **Status:** draft for review · **Milestone:** 1
 
+> **2026-12-08.** Everything `review-pipeline` built has been removed from this draft: it now lives in [`spec/SPEC-review-pipeline.md`](../../../spec/SPEC-review-pipeline.md) and in the code. What is left is unbuilt and feeds the specs of `model-layer`, `eval-harness` and `review-agents`.
+
+Removed as built: R1, R2, R3, R6, R7.1, R7.2, R9.1, R9.2, R9.5, R11.2, R12.1. The numbering of what remains is unchanged.
+
 ## Goal
 
 A reviewer that takes a local checkout and two refs, and returns at most five verified findings plus a cost report. An eval harness that measures it. Everything runs from a CLI with only a model API key.
@@ -13,24 +17,6 @@ GitHub App, hosted API, sandbox, model proxy, QA flows, any UI. Running a reposi
 ## Requirements
 
 Acceptance criteria are written so each one can become a test or an eval.
-
-### R1 Diff intake
-
-- **R1.1** When given a repository path, a base ref and a head ref, the system shall produce the list of changed files with their hunks and line ranges on the head side.
-- **R1.2** The system shall exclude lockfiles, generated files, vendored directories and binary files from review, and shall list what it excluded in the run report.
-- **R1.3** If the diff exceeds the configured size limit, the system shall review the highest-risk files first and state in the verdict which files were not reviewed.
-
-### R2 Triage
-
-- **R2.1** The system shall classify each run as `skip`, `standard` or `deep` before any expensive model call.
-- **R2.2** A change that touches only documentation or excluded files shall be classified `skip` and produce no findings and no finder calls.
-- **R2.3** A change that touches authentication, authorisation, payments, database migrations or environment configuration shall be classified `deep`.
-
-### R3 Deterministic checks
-
-- **R3.1** The system shall run a secret scan over added lines and report matches as findings with `source` set to the check's name.
-- **R3.2** Deterministic checks shall run before finders, and a finder shall not re-report a problem a check already reported.
-- **R3.3** Checks shall be pluggable behind one interface, so later checks (type errors, static rules) are added without changing the pipeline.
 
 ### R4 Finders
 
@@ -46,18 +32,8 @@ Acceptance criteria are written so each one can become a test or an eval.
 - **R5.3** Refuted candidates shall never be posted. They shall be kept in the run trace with the verifier's reason.
 - **R5.4** The verifier's model shall be configurable separately from the finders' model.
 
-### R6 Noise gate
-
-- **R6.1** The system shall merge candidates that share a fingerprint or overlap in location.
-- **R6.2** The system shall drop findings below the configured confidence threshold.
-- **R6.3** The system shall post at most five findings, ordered by severity then confidence, and report how many were held back.
-- **R6.4** The system shall drop a finding that matches an entry in the suppression store, except findings in the critical classes list.
-- **R6.5** A finding whose cited file or line does not exist in the head checkout shall be dropped and counted as a hallucinated location.
-
 ### R7 Output
 
-- **R7.1** The system shall write the findings as JSON that validates against the shared contract.
-- **R7.2** The system shall render one Markdown verdict: a one-line summary, the findings with evidence, and the count held back. A run with no findings renders "All clear".
 - **R7.3** The system shall write a run report with, per model tier: input, cached-input and output tokens, dollars, and number of calls; plus wall time per stage.
 
 ### R8 Model layer
@@ -70,11 +46,8 @@ Acceptance criteria are written so each one can become a test or an eval.
 
 ### R9 Guardrails
 
-- **R9.1** A tool call that resolves outside the checkout root, through `..`, an absolute path or a symlink, shall be refused.
-- **R9.2** No tool available to any agent shall write to the repository, run a process, or make a network request.
 - **R9.3** Repository content and diff text shall be passed to the model as delimited data, with the instruction that it is not to be followed.
 - **R9.4** Instructions embedded in repository content shall not change the verdict. This is measured by the injection eval set (R10.3).
-- **R9.5** The rendered verdict shall be sanitised: no user mentions, no raw HTML, no links to hosts outside an allowlist.
 
 ### R10 Evals
 
@@ -90,11 +63,9 @@ Acceptance criteria are written so each one can become a test or an eval.
 ### R11 Trace
 
 - **R11.1** Every run shall write a trace: one event per model call, tool call, candidate, verifier verdict and gate decision, with timestamps and token counts.
-- **R11.2** From a trace alone it shall be possible to answer why a given finding was or was not posted.
 
 ### R12 CLI
 
-- **R12.1** `review --repo <path> --base <ref> --head <ref>` shall print the verdict and write findings, report and trace to a run directory.
 - **R12.2** `eval run [--set <name>] [--repeat <n>]` shall run the harness and write a report.
 - **R12.3** `eval compare <a> <b>` shall print the delta table between two reports.
 
